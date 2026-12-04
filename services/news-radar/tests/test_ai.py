@@ -234,3 +234,21 @@ def test_gemini_adapter_maps_provider_rate_limit():
         generate_json("prompt", settings, client_factory=FakeClient)
     assert error.value.http_status == 429
     assert error.value.code == "gemini_http_429"
+
+
+def test_ai_rejects_sources_that_allow_links_only(client, monkeypatch):
+    test_client, main, db = client
+    enable_ai(monkeypatch, main)
+    with connect(db) as connection:
+        connection.execute("UPDATE sources SET reuse_policy = 'link_only' WHERE id = 1")
+    monkeypatch.setattr(
+        main,
+        "generate_json",
+        lambda prompt, settings: {
+            "summary": "should not be generated",
+            "key_points": [{"text": "point", "source_ids": [1]}],
+            "uncertainties": [],
+        },
+    )
+    response = test_client.post("/api/ai/summarize", json={"article_ids": [1]})
+    assert response.status_code == 403
