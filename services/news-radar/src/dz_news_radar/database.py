@@ -50,6 +50,30 @@ CREATE INDEX IF NOT EXISTS idx_articles_source_id ON articles(source_id);
 CREATE INDEX IF NOT EXISTS idx_articles_published_at ON articles(published_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sources_enabled ON sources(enabled);
 
+CREATE TABLE IF NOT EXISTS news_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    summary TEXT,
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'monitoring', 'closed')),
+    first_seen_at TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS event_articles (
+    event_id INTEGER NOT NULL REFERENCES news_events(id) ON DELETE CASCADE,
+    article_id INTEGER NOT NULL REFERENCES articles(id) ON DELETE RESTRICT,
+    relation_type TEXT NOT NULL DEFAULT 'context'
+        CHECK (relation_type IN ('independent', 'syndicated', 'official_statement', 'context')),
+    match_reason TEXT,
+    added_at TEXT NOT NULL,
+    PRIMARY KEY (event_id, article_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_news_events_updated_at ON news_events(updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_event_articles_article_id ON event_articles(article_id);
+
 CREATE TABLE IF NOT EXISTS feed_checks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     checked_at TEXT NOT NULL,
