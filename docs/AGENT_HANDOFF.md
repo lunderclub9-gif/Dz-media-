@@ -56,6 +56,24 @@
 - الخدمة لا تحتوي مصادقة؛ localhost فقط.
 - لا يوجد فحص حي للمصادر حتى الآن.
 
+## Event Intelligence
+- news_events وevent_articles.
+- API: GET/POST /api/events، GET/PATCH /api/events/{id}، POST/DELETE ربط المقالات.
+- relation_type: independent / syndicated / official_statement / context.
+- independent_source_count يعد المصادر التي صنفها المحرر independent فقط، ويحتسب المصدر مرة واحدة.
+- تجميع يدوي؛ لا يوجد matching آلي.
+- لوحة التحكم تعرض الأحداث وتفاصيلها وروابط التغطية وحالتها.
+
+## Editorial Workspace
+- editorial_drafts وdraft_sources وeditorial_reviews وeditorial_draft_revisions.
+- API للمسودات، روابط المصادر، الإرسال للمراجعة، والقرارات.
+- submit يتطلب مصدراً واحداً على الأقل.
+- approved لا ينشر المحتوى؛ لا توجد واجهة نشر.
+- التعديل يحفظ النص السابق في editorial_draft_revisions.
+- المراجعات محفوظة append-only.
+- لا يوجد AI writing/summarization حالياً، ولا مصادقة؛ reviewer_name غير موثق.
+- CI run 47396409449: 52 passed على Ubuntu وWindows قبل آخر إضافة revision؛ run 47396733343 queued للتحقق من آخر تغيير.
+
 ## لوحة التحكم Web
 - واجهة HTML/CSS/JavaScript عربية RTL خفيفة داخل package static.
 - /dashboard للوحة و/assets للملفات الثابتة، والجذر يحول إليها.
@@ -71,6 +89,7 @@
 - draft_sources يربط كل مسودة بمقالات المصدر وملاحظات الإسناد.
 - editorial_reviews يحفظ قرارات المراجعة وملاحظاتها وتاريخها.
 - API لإنشاء المسودة وتعديلها وإرفاق المصادر وإرسالها للمراجعة واعتمادها أو رفضها أو طلب تعديلات.
+- editorial_draft_revisions يحفظ النص السابق قبل كل تعديل، والواجهة تعرض سجل النسخ.
 - لا يمكن إرسال مسودة للمراجعة دون مصدر واحد على الأقل.
 - بعد الاعتماد لا يتم النشر؛ لا توجد واجهة نشر بعد.
 - واجهة dashboard تعرض المسودات والمصادر وسجل المراجعة.
