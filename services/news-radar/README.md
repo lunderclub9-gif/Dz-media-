@@ -143,6 +143,19 @@ Safety and privacy boundaries:
 
 If AI is not configured, endpoints return a clear disabled/missing-key/consent error. Do not put the API key in source code or commit it to Git.
 
+## Backups and restore
+
+The dashboard has a local backup manager.
+
+- `GET /api/backups`: list local backup files.
+- `POST /api/backups`: create a consistent SQLite online backup using SQLite's backup API (works with WAL).
+- `POST /api/backups/{filename}/restore`: restore a selected backup. The request must contain the exact confirmation string `RESTORE`.
+- Before restore, the service creates a safety backup of the current database.
+- The restored database is integrity-checked, schema initialization runs, and all administrator sessions are revoked so the operator must sign in again.
+- Backup files are stored in a `backups` folder beside the SQLite database.
+
+Backups are not encrypted and contain the full local database, including admin password hashes and unpublished editorial content. Keep the folder private and copy backups to secure offline storage. Do not commit backup files to Git. Automatic scheduling, retention, cloud backup, and encrypted backups are not implemented.
+
 ## Public website and manual publishing
 
 - Public homepage: `/` redirects to `/site`.
