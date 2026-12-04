@@ -45,11 +45,17 @@ jobs:
         run: |
           $env:DZ_NEWS_RADAR_DB_PATH = Join-Path $env:RUNNER_TEMP "dz-media-sidecar-smoke.sqlite3"
           $Sidecar = Join-Path $PWD "desktop\src-tauri\binaries\dz-news-radar-server-x86_64-pc-windows-msvc.exe"
-          $Process = Start-Process -FilePath $Sidecar -ArgumentList @("--host", "127.0.0.1", "--port", "8765") -WorkingDirectory $env:RUNNER_TEMP -PassThru -WindowStyle Hidden
+          $StdOut = Join-Path $env:RUNNER_TEMP "dz-media-sidecar.stdout.log"
+          $StdErr = Join-Path $env:RUNNER_TEMP "dz-media-sidecar.stderr.log"
+          $Process = Start-Process -FilePath $Sidecar -ArgumentList @("--host", "127.0.0.1", "--port", "8765") -WorkingDirectory $env:RUNNER_TEMP -PassThru -WindowStyle Hidden -RedirectStandardOutput $StdOut -RedirectStandardError $StdErr
           try {
             $Ready = $false
             for ($i = 0; $i -lt 60; $i++) {
-              if ($Process.HasExited) { throw "Python sidecar exited before becoming ready." }
+              if ($Process.HasExited) {
+                if (Test-Path $StdOut) { Get-Content $StdOut }
+                if (Test-Path $StdErr) { Get-Content $StdErr }
+                throw "Python sidecar exited before becoming ready."
+              }
               try {
                 $Health = Invoke-RestMethod -Uri "http://127.0.0.1:8765/api/health" -TimeoutSec 2
                 if ($Health.status -eq "ok") { $Ready = $true; break }
@@ -57,7 +63,11 @@ jobs:
                 Start-Sleep -Milliseconds 500
               }
             }
-            if (-not $Ready) { throw "Python sidecar health check timed out." }
+            if (-not $Ready) {
+              if (Test-Path $StdOut) { Get-Content $StdOut }
+              if (Test-Path $StdErr) { Get-Content $StdErr }
+              throw "Python sidecar health check timed out."
+            }
           }
           finally {
             if (-not $Process.HasExited) { Stop-Process -Id $Process.Id -Force }
