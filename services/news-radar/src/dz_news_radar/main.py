@@ -14,7 +14,7 @@ from .database import connect, initialize_database
 from .ingestion import run_ingestion
 from .normalization import utc_now
 from .feed_checker import check_feed
-from .schemas import ArticleCategoryUpdate, ArticleRead, CategoryCreate, CategoryUpdate, EventArticleCreate, EventCreate, EventUpdate, FeedCheckRequest, IngestionResult, SourceCreate, SourceRead, SourceUpdate
+from .schemas import ArticleCategoryUpdate, ArticleRead, CategoryCreate, CategoryUpdate, DraftCreate, DraftReviewCreate, DraftSourceCreate, DraftUpdate, EventArticleCreate, EventCreate, EventUpdate, FeedCheckRequest, IngestionResult, SourceCreate, SourceRead, SourceUpdate
 
 
 settings = get_settings()
@@ -128,6 +128,219 @@ def update_category(category_id: int, payload: CategoryUpdate):
             (category_id,),
         ).fetchone()
     return dict(row) | {"is_active": bool(row["is_active"])}
+
+
+def _draft_detail(connection, draft_id: int):
+    draft = connection.execute(
+        """
+        SELECT editorial_drafts.*,
+               (SELECT COUNT(*) FROM draft_sources WHERE draft_sources.draft_id = editorial_drafts.id) AS source_count
+        FROM editorial_drafts WHERE id = ?
+        """,
+        (draft_id,),
+    ).fetchone()
+    if draft is None:
+        raise HTTPException(status_code=404, detail="Draft not found")
+    sources = connection.execute(
+        """
+        SELECT articles.id AS article_id, articles.title, articles.canonical_url,
+               articles.published_at, sources.name AS source_name,
+               draft_sources.usage_note, draft_sources.added_at
+        FROM draft_sources
+        JOIN articles ON articles.id = draft_sources.article_id
+        JOIN sources ON sources.id = articles.source_id
+        WHERE draft_sources.draft_id = ?
+        ORDER BY COALESCE(articles.published_at, articles.discovered_at) DESC
+        """,
+        (draft_id,),
+    ).fetchall()
+    reviews = connection.execute(
+        "SELECT * FROM editorial_reviews WHERE draft_id = ? ORDER BY id DESC",
+        (draft_id,),
+    ).fetchall()
+    return dict(draft) | {"sources": [dict(row) for row in sources], "reviews": [dict(row) for row in reviews]}
+
+
+@app.get("/api/drafts")
+def list_drafts(
+    response: Response,
+    status: Literal["draft", "needs_review", "needs_changes", "approved", "rejected"] | None = Query(default=None),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=1000000),
+):
+    conditions = ["1 = 1"]
+    params: list[object] = []
+    if status:
+        conditions.append("editorial_drafts.status = ?")
+        params.append(status)
+    where_sql = " AND ".join(conditions)
+    with connect(settings.database_path) as connection:
+        total = connection.execute(
+            "SELECT COUNT(*) FROM editorial_drafts WHERE " + where_sql,
+            params,
+        ).fetchone()[0]
+        rows = connection.execute(
+            f"""
+            SELECT editorial_drafts.*,
+                   COUNT(draft_sources.article_id) AS source_count
+            FROM editorial_drafts
+            LEFT JOIN draft_sources ON draft_sources.draft_id = editorial_drafts.id
+            WHERE {where_sql}
+            GROUP BY editorial_drafts.id
+            ORDER BY editorial_drafts.updated_at DESC, editorial_drafts.id DESC
+            LIMIT ? OFFSET ?
+            """,
+            [*params, limit, offset],
+        ).fetchall()
+    response.headers["X-Total-Count"] = str(total)
+    return [dict(row) for row in rows]
+
+
+@app.post("/api/drafts", status_code=201)
+def create_draft(payload: DraftCreate):
+    now = utc_now()
+    with connect(settings.database_path) as connection:
+        if payload.event_id is not None and connection.execute(
+            "SELECT id FROM news_events WHERE id = ?", (payload.event_id,)
+        ).fetchone() is None:
+            raise HTTPException(status_code=404, detail="Event not found")
+        cursor = connection.execute(
+            """
+            INSERT INTO editorial_drafts(event_id, title, body, content_type, language, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, 'draft', ?, ?)
+            """,
+            (payload.event_id, payload.title.strip(), payload.body.strip(), payload.content_type, payload.language, now, now),
+        )
+        return _draft_detail(connection, cursor.lastrowid)
+
+
+@app.get("/api/drafts/{draft_id}")
+def get_draft(draft_id: int):
+    with connect(settings.database_path) as connection:
+        return _draft_detail(connection, draft_id)
+
+
+@app.patch("/api/drafts/{draft_id}")
+def update_draft(draft_id: int, payload: DraftUpdate):
+    changes = payload.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(status_code=422, detail="At least one draft field is required")
+    for field in ("title", "body", "content_type", "language"):
+        if field in changes and changes[field] is None:
+            raise HTTPException(status_code=422, detail=field + " cannot be null")
+    if "title" in changes:
+        changes["title"] = changes["title"].strip()
+    if "body" in changes:
+        changes["body"] = changes["body"].strip()
+    if changes.get("event_id") is not None:
+        with connect(settings.database_path) as connection:
+            if connection.execute(
+                "SELECT id FROM news_events WHERE id = ?", (changes["event_id"],)
+            ).fetchone() is None:
+                raise HTTPException(status_code=404, detail="Event not found")
+    changes["updated_at"] = utc_now()
+    assignments = ", ".join(field + " = ?" for field in changes)
+    with connect(settings.database_path) as connection:
+        draft = connection.execute("SELECT status FROM editorial_drafts WHERE id = ?", (draft_id,)).fetchone()
+        if draft is None:
+            raise HTTPException(status_code=404, detail="Draft not found")
+        if draft["status"] not in {"draft", "needs_changes"}:
+            raise HTTPException(status_code=409, detail="Only editable drafts can be changed")
+        connection.execute(
+            "UPDATE editorial_drafts SET " + assignments + " WHERE id = ?",
+            [*changes.values(), draft_id],
+        )
+        return _draft_detail(connection, draft_id)
+
+
+@app.post("/api/drafts/{draft_id}/sources", status_code=201)
+def add_draft_source(draft_id: int, payload: DraftSourceCreate):
+    now = utc_now()
+    with connect(settings.database_path) as connection:
+        draft = connection.execute("SELECT status FROM editorial_drafts WHERE id = ?", (draft_id,)).fetchone()
+        if draft is None:
+            raise HTTPException(status_code=404, detail="Draft not found")
+        if draft["status"] not in {"draft", "needs_changes"}:
+            raise HTTPException(status_code=409, detail="Sources can only be changed on editable drafts")
+        if connection.execute("SELECT id FROM articles WHERE id = ?", (payload.article_id,)).fetchone() is None:
+            raise HTTPException(status_code=404, detail="Article not found")
+        try:
+            connection.execute(
+                "INSERT INTO draft_sources(draft_id, article_id, usage_note, added_at) VALUES (?, ?, ?, ?)",
+                (draft_id, payload.article_id, payload.usage_note, now),
+            )
+        except Exception as exc:
+            if "UNIQUE constraint failed" in str(exc):
+                raise HTTPException(status_code=409, detail="Article is already linked to this draft") from exc
+            raise
+        connection.execute("UPDATE editorial_drafts SET updated_at = ? WHERE id = ?", (now, draft_id))
+        return _draft_detail(connection, draft_id)
+
+
+@app.delete("/api/drafts/{draft_id}/sources/{article_id}", status_code=204)
+def remove_draft_source(draft_id: int, article_id: int):
+    with connect(settings.database_path) as connection:
+        draft = connection.execute("SELECT status FROM editorial_drafts WHERE id = ?", (draft_id,)).fetchone()
+        if draft is None:
+            raise HTTPException(status_code=404, detail="Draft not found")
+        if draft["status"] not in {"draft", "needs_changes"}:
+            raise HTTPException(status_code=409, detail="Sources can only be changed on editable drafts")
+        cursor = connection.execute(
+            "DELETE FROM draft_sources WHERE draft_id = ? AND article_id = ?",
+            (draft_id, article_id),
+        )
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Draft source link not found")
+        connection.execute("UPDATE editorial_drafts SET updated_at = ? WHERE id = ?", (utc_now(), draft_id))
+    return Response(status_code=204)
+
+
+@app.post("/api/drafts/{draft_id}/submit")
+def submit_draft(draft_id: int):
+    with connect(settings.database_path) as connection:
+        draft = connection.execute("SELECT status FROM editorial_drafts WHERE id = ?", (draft_id,)).fetchone()
+        if draft is None:
+            raise HTTPException(status_code=404, detail="Draft not found")
+        if draft["status"] not in {"draft", "needs_changes"}:
+            raise HTTPException(status_code=409, detail="Draft is not ready for submission")
+        source_count = connection.execute(
+            "SELECT COUNT(*) FROM draft_sources WHERE draft_id = ?", (draft_id,)
+        ).fetchone()[0]
+        if source_count == 0:
+            raise HTTPException(status_code=422, detail="Add at least one source before submitting for review")
+        connection.execute(
+            "UPDATE editorial_drafts SET status = 'needs_review', updated_at = ? WHERE id = ?",
+            (utc_now(), draft_id),
+        )
+        return _draft_detail(connection, draft_id)
+
+
+@app.post("/api/drafts/{draft_id}/review")
+def review_draft(draft_id: int, payload: DraftReviewCreate):
+    now = utc_now()
+    next_status = {
+        "approved": "approved",
+        "rejected": "rejected",
+        "changes_requested": "needs_changes",
+    }[payload.decision]
+    with connect(settings.database_path) as connection:
+        draft = connection.execute("SELECT status FROM editorial_drafts WHERE id = ?", (draft_id,)).fetchone()
+        if draft is None:
+            raise HTTPException(status_code=404, detail="Draft not found")
+        if draft["status"] != "needs_review":
+            raise HTTPException(status_code=409, detail="Only submitted drafts can be reviewed")
+        connection.execute(
+            """
+            INSERT INTO editorial_reviews(draft_id, reviewer_name, decision, notes, reviewed_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (draft_id, payload.reviewer_name.strip(), payload.decision, payload.notes, now),
+        )
+        connection.execute(
+            "UPDATE editorial_drafts SET status = ?, updated_at = ? WHERE id = ?",
+            (next_status, now, draft_id),
+        )
+        return _draft_detail(connection, draft_id)
 
 
 @app.get("/api/events")
