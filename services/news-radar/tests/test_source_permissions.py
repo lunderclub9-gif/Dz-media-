@@ -83,6 +83,14 @@ def test_source_permission_basis_is_required_and_history_is_audited(client):
     assert source["reuse_policy"] == "summary_only"
     assert source["permission_verified_at"]
 
+    with connect(db) as connection:
+        connection.execute(
+            """
+            INSERT INTO articles(source_id, canonical_url, title, summary, discovered_at, language, content_hash)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (source["id"], "https://permission.test/story", "Test story", "RSS excerpt to be cleared", utc_now(), "ar", "permission-hash"),
+        )
     history = test_client.get(f"/api/sources/{source['id']}/permission-history").json()
     assert len(history) == 1
     assert history[0]["previous_policy"] is None
@@ -99,6 +107,12 @@ def test_source_permission_basis_is_required_and_history_is_audited(client):
     assert downgraded.status_code == 200
     assert downgraded.json()["reuse_policy"] == "unknown"
     assert downgraded.json()["permission_verified_at"] is None
+    with connect(db) as connection:
+        summary = connection.execute(
+            "SELECT summary FROM articles WHERE canonical_url = ?",
+            ("https://permission.test/story",),
+        ).fetchone()["summary"]
+    assert summary is None
     assert len(test_client.get(f"/api/sources/{source['id']}/permission-history").json()) == 2
 
 
