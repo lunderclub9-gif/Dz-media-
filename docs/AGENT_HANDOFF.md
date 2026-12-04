@@ -110,6 +110,14 @@
 - Public pages are public by design; admin dashboard and write APIs currently have no authentication. Keep the admin service local only until authentication is implemented.
 
 ## Event Intelligence
+- event_suggestions.py performs deterministic title-token similarity; no AI or full article bodies.
+- GET /api/events/suggestions returns groups from up to 200 unassigned articles, only from verified source policies, with distinct-source and time-window checks.
+- POST /api/events/accept-suggestion creates an event only after an explicit editor action; all attached articles are marked context, not independent.
+- Dashboard displays suggestions and prompts the editor to review/edit the event title before acceptance.
+- False positives and missed paraphrases are expected; all links and relation types require human review.
+- Run **47402574942**: 87 passed on Ubuntu and Windows, JS checks passed.
+
+## Event Intelligence
 - news_events وevent_articles.
 - API: GET/POST /api/events، GET/PATCH /api/events/{id}، POST/DELETE ربط المقالات.
 - relation_type: independent / syndicated / official_statement / context.
