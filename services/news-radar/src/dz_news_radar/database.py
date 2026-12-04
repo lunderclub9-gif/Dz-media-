@@ -38,6 +38,24 @@ CREATE INDEX IF NOT EXISTS idx_articles_source_id ON articles(source_id);
 CREATE INDEX IF NOT EXISTS idx_articles_published_at ON articles(published_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sources_enabled ON sources(enabled);
 
+CREATE TABLE IF NOT EXISTS feed_checks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    checked_at TEXT NOT NULL,
+    url TEXT NOT NULL,
+    final_url TEXT,
+    status_code INTEGER,
+    content_type TEXT,
+    feed_type TEXT,
+    title TEXT,
+    feed_link TEXT,
+    item_count INTEGER NOT NULL DEFAULT 0,
+    latest_published_at TEXT,
+    ok INTEGER NOT NULL CHECK (ok IN (0, 1)),
+    reason TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_feed_checks_checked_at ON feed_checks(checked_at DESC);
+
 CREATE TABLE IF NOT EXISTS ingestion_runs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     started_at TEXT NOT NULL,
