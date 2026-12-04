@@ -97,12 +97,14 @@ def test_changes_requested_returns_draft_for_revision_and_resubmission(client):
     assert review.status_code == 200
     assert review.json()["status"] == "needs_changes"
 
+    previous_body = client.get(f"/api/drafts/{draft_id}").json()["body"]
     edited = client.patch(
         f"/api/drafts/{draft_id}",
         json={"body": "هذا نص محرر بعد المراجعة ويحتوي على تفاصيل أوضح من المسودة الأولى."},
     )
     assert edited.status_code == 200
     assert edited.json()["status"] == "needs_changes"
+    assert edited.json()["revisions"][0]["body"] == previous_body
 
     resubmitted = client.post(f"/api/drafts/{draft_id}/submit")
     assert resubmitted.status_code == 200
