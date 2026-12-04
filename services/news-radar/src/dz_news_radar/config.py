@@ -24,6 +24,8 @@ class Settings:
     ai_timeout: float = 25.0
     session_ttl_hours: int = 12
     auth_required: bool = False
+    auto_ingest_enabled: bool = False
+    auto_ingest_interval_minutes: int = 60
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -46,4 +48,6 @@ def get_settings() -> Settings:
         ai_timeout=max(5.0, min(60.0, float(os.getenv("DZ_NEWS_RADAR_AI_TIMEOUT", "25")))),
         session_ttl_hours=max(1, min(72, int(os.getenv("DZ_NEWS_RADAR_SESSION_TTL_HOURS", "12")))),
         auth_required=_env_bool("DZ_NEWS_RADAR_AUTH_REQUIRED", True),
+        auto_ingest_enabled=_env_bool("DZ_NEWS_RADAR_AUTO_INGEST_ENABLED"),
+        auto_ingest_interval_minutes=max(15, min(1440, int(os.getenv("DZ_NEWS_RADAR_AUTO_INGEST_INTERVAL_MINUTES", "60")))),
     )
