@@ -101,20 +101,20 @@
         </div>
         <article class="surface">
           <div class="surface-heading"><div><h3>إجراءات المسودة المحددة</h3><p>أضف مصدراً، عدّل المسودة، أو أرسلها للمراجعة البشرية.</p></div></div>
-          <form id="draft-edit-form" class="form-grid">
+          <form id="draft-edit-form" class="form-grid" hidden>
             <label class="field field-grow">العنوان<input name="title" required minlength="3" maxlength="240"></label>
             <label class="field field-grow">النص<textarea name="body" required minlength="20" maxlength="30000" rows="4"></textarea></label>
             <div class="form-actions"><button class="button button-quiet" type="submit">حفظ التعديلات</button></div>
           </form>
           <div class="divider-line"></div>
-          <form id="draft-source-form" class="form-grid">
+          <form id="draft-source-form" class="form-grid" hidden>
             <label class="field field-grow">الخبر المصدر<select name="article_id" id="draft-article-select" required><option value="">اختر خبراً</option></select></label>
             <label class="field field-grow">ملاحظة الإسناد<input name="usage_note" maxlength="500" placeholder="المعلومة التي يدعمها هذا المصدر"></label>
             <div class="form-actions"><button class="button button-quiet" type="submit">ربط المصدر</button></div>
           </form>
           <div class="review-actions">
-            <button class="button button-primary" id="submit-draft" type="button">إرسال للمراجعة</button>
-            <form id="draft-review-form" class="form-grid">
+            <button class="button button-primary" id="submit-draft" type="button" disabled>إرسال للمراجعة</button>
+            <form id="draft-review-form" class="form-grid" hidden>
               <label class="field">اسم المراجع<input name="reviewer_name" value="محرر محلي" minlength="2" maxlength="100"></label>
               <label class="field field-grow">ملاحظات المراجعة<input name="notes" maxlength="2000" placeholder="ملاحظات أو أسباب القرار"></label>
               <button class="button button-quiet" type="submit" data-decision="changes_requested">طلب تعديلات</button>
