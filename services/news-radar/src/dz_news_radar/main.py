@@ -1346,6 +1346,24 @@ def list_feed_checks(limit: int = Query(default=20, ge=1, le=100)):
     return [dict(row) | {"ok": bool(row["ok"])} for row in rows]
 
 
+@app.get("/api/scheduler/status")
+def scheduler_status():
+    with connect(settings.database_path) as connection:
+        eligible_sources = connection.execute(
+            "SELECT COUNT(*) FROM sources WHERE enabled = 1 AND reuse_policy IN ('link_only', 'summary_only', 'licensed')"
+        ).fetchone()[0]
+        last_run = connection.execute(
+            "SELECT id, started_at, finished_at, status, feeds_checked, articles_added FROM ingestion_runs ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+    return {
+        "enabled": settings.auto_ingest_enabled,
+        "interval_minutes": settings.auto_ingest_interval_minutes,
+        "eligible_sources": eligible_sources,
+        "last_run": dict(last_run) if last_run else None,
+        "note": "Only sources with a verified reuse policy are collected.",
+    }
+
+
 @app.post("/api/ingestion/run", response_model=IngestionResult)
 def trigger_ingestion():
     return run_ingestion(settings.database_path, settings)
