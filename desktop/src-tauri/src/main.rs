@@ -49,7 +49,7 @@ fn main() {
                     "DZ_NEWS_RADAR_DB_PATH",
                     database_path.to_string_lossy().to_string(),
                 )
-                .current_dir(&data_dir);
+                .current_dir(data_dir.clone());
 
             let (mut receiver, child) = command.spawn()?;
             tauri::async_runtime::spawn(async move {
@@ -76,7 +76,7 @@ fn main() {
             }
 
             app.manage(BackendProcess(Mutex::new(Some(child))));
-            let url = format!("http://127.0.0.1:{port}/dashboard").parse()?;
+            let url = format!("http://127.0.0.1:{port}/dashboard").parse::<url::Url>()?;
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
                 .title("DZ MEDIA")
                 .inner_size(1380.0, 900.0)
