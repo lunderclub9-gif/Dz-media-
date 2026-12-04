@@ -30,11 +30,11 @@ DZ MEDIA مشروع طويل الأمد لبناء نظام يجمع الأخب�
 ## الكود الحالي
 
 - [News Radar service](services/news-radar/)
-- [تعليمات تشغيل الخدمة](services/news-radar/README.md)
+- [تعليمات تشغيل الخدمة ولوحة التحكم](services/news-radar/README.md)
 - [GitHub Actions tests](.github/workflows/news-radar-tests.yml)
 
 ## الحالة الحالية
 
-نسخة News Radar الأولية موجودة على فرع `feature/news-radar-mvp`. تشمل FastAPI وSQLite، جمعاً يدوياً، فلاتر الأخبار، فاحص RSS/Atom محدوداً، سجلاً للفحوصات، و12 تصنيفاً عربياً قابلاً للتعديل. آخر CI موثق للدفعة السادسة: Ubuntu وWindows نجحا بـ41 اختباراً لكل نظام.
+نسخة News Radar الأولية موجودة على فرع `feature/news-radar-mvp`. تشمل FastAPI وSQLite، جمعاً يدوياً، فلاتر الأخبار، فاحص RSS/Atom محدوداً، سجلاً للفحوصات، 12 تصنيفاً عربياً قابلاً للتعديل، ولوحة تحكم عربية RTL محلية. افتح `/dashboard` بعد تشغيل الخدمة. اختبارات الواجهة وJavaScript على Ubuntu نجحت؛ Windows قيد التحقق في آخر تشغيل.
 
 **تنبيه:** الخدمة الحالية محلية فقط ولا تحتوي مصادقة؛ لا تنشرها على الإنترنت في هذه المرحلة.
