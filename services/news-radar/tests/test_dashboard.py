@@ -21,6 +21,10 @@ def test_dashboard_and_static_assets_are_served(tmp_path, monkeypatch):
     assert home.status_code == 200
     assert home.url.path == "/site"
     assert dashboard.status_code == 200
+        policy = client.get("/editorial-policy")
+        assert policy.status_code == 200
+        assert "التجمع من أجل الثقافة والديمقراطية" in policy.text
+        assert "لا تقدم نفسها كمنصة محايدة حزبياً" in policy.text
     assert 'lang="ar" dir="rtl"' in dashboard.text
     assert "مركز إدارة الأخبار" in dashboard.text
     assert 'data-panel="events"' in dashboard.text

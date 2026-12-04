@@ -181,6 +181,7 @@ def test_public_rss_sitemap_and_robots_exclude_unpublished_posts(client):
     assert "public-feed-post" not in rss.text
     assert sitemap.status_code == 200
     assert "http://testserver/news/public-visible-post" in sitemap.text
+    assert "http://testserver/editorial-policy" in sitemap.text
     assert "public-feed-post" not in sitemap.text
     assert robots.status_code == 200
     assert "Disallow: /dashboard" in robots.text

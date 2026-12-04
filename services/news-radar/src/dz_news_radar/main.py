@@ -94,6 +94,11 @@ def public_home():
     return FileResponse(PUBLIC_DIR / "index.html")
 
 
+@app.get("/editorial-policy", include_in_schema=False)
+def public_editorial_policy():
+    return FileResponse(PUBLIC_DIR / "editorial-policy.html")
+
+
 @app.get("/news/{slug}", include_in_schema=False)
 def public_article_page(slug: str):
     with connect(settings.database_path) as connection:
@@ -677,7 +682,7 @@ def public_sitemap(request: Request):
     ET.register_namespace("", namespace)
     urlset = ET.Element(f"{{{namespace}}}urlset")
     base = str(request.base_url).rstrip("/")
-    locations = [(f"{base}/site", None)]
+    locations = [(f"{base}/site", None), (f"{base}/editorial-policy", None)]
     locations.extend((f"{base}/news/{row['slug']}", row["published_at"]) for row in rows)
     for location, lastmod in locations:
         url = ET.SubElement(urlset, f"{{{namespace}}}url")
