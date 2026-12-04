@@ -49,7 +49,7 @@ def run_ingestion(database_path: Path | str, settings: Settings | None = None) -
         )
         run_id = int(run_cursor.lastrowid)
         sources = connection.execute(
-            "SELECT * FROM sources WHERE enabled = 1 ORDER BY id"
+            "SELECT * FROM sources WHERE enabled = 1 AND reuse_policy IN ('link_only', 'summary_only', 'licensed') ORDER BY id"
         ).fetchall()
 
     with httpx.Client(
