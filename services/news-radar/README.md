@@ -44,6 +44,21 @@ Open `/dashboard` for the lightweight browser interface. It includes:
 
 The interface is plain HTML/CSS/JavaScript with no frontend package installation or external JavaScript framework. Static assets are included in the Python package. The dashboard is intended for localhost use. Admin APIs require the single administrator session by default; public article pages remain accessible.
 
+## Source reuse permissions
+
+New sources default to `reuse_policy=unknown`; the ingestion engine skips them until an operator records a permission basis.
+
+- `unknown`: no feed retrieval.
+- `link_only`: store basic metadata (title, URL, date); do not store RSS description/summary.
+- `summary_only`: store the RSS summary excerpt and allow the optional AI assistant to use that excerpt.
+- `licensed`: allow RSS metadata and summary use within the recorded permission scope.
+- Promoting a source from unknown requires a permission note (at least 10 characters) and either a terms URL or permission reference.
+- `GET /api/sources/{id}/permission-history` returns the audit trail.
+- The dashboard lets an operator record or change a policy.
+- A technical feed check is not legal permission. The TSA, Ennahar, and El Watan candidates remain unapproved until their terms or written permission are verified.
+
+The system never downloads full article bodies.
+
 ## Safe feed inspection (metadata only)
 
 Use `POST /api/sources/check` with a candidate URL:
