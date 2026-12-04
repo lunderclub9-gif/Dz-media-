@@ -17,8 +17,28 @@ CREATE TABLE IF NOT EXISTS sources (
     enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
     last_fetched_at TEXT,
     last_error TEXT,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    reuse_policy TEXT NOT NULL DEFAULT 'unknown'
+        CHECK (reuse_policy IN ('unknown', 'link_only', 'summary_only', 'licensed')),
+    terms_url TEXT,
+    permission_note TEXT,
+    permission_reference TEXT,
+    permission_verified_at TEXT
 );
+
+CREATE TABLE IF NOT EXISTS source_permission_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_id INTEGER NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+    previous_policy TEXT,
+    new_policy TEXT NOT NULL,
+    terms_url TEXT,
+    permission_note TEXT,
+    permission_reference TEXT,
+    changed_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_source_permission_history_source
+    ON source_permission_history(source_id, id DESC);
 
 CREATE TABLE IF NOT EXISTS categories (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -240,6 +260,17 @@ def connect(database_path: Path | str) -> sqlite3.Connection:
 def initialize_database(database_path: Path | str) -> None:
     with connect(database_path) as connection:
         connection.executescript(SCHEMA)
+        source_columns = {row["name"] for row in connection.execute("PRAGMA table_info(sources)").fetchall()}
+        source_migrations = {
+            "reuse_policy": "TEXT NOT NULL DEFAULT 'unknown'",
+            "terms_url": "TEXT",
+            "permission_note": "TEXT",
+            "permission_reference": "TEXT",
+            "permission_verified_at": "TEXT",
+        }
+        for column, definition in source_migrations.items():
+            if column not in source_columns:
+                connection.execute(f"ALTER TABLE sources ADD COLUMN {column} {definition}")
         article_columns = {row["name"] for row in connection.execute("PRAGMA table_info(articles)").fetchall()}
         if "category_id" not in article_columns:
             connection.execute(
