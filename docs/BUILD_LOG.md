@@ -302,6 +302,5 @@
 - إعدادات أولية للحساب المحلي وبيانات SQLite.
 
 ### التحقق
-- GitHub Actions run **47403354246**: بناء PyInstaller sidecar نجح؛ خطوة Tauri NSIS كانت قيد التنفيذ وقت التوثيق.
-- GitHub Actions run **47403595394**: بناء Windows آخر قيد التنفيذ بعد تحسينات Rust.
+- GitHub Actions run **47404386012**: PyInstaller sidecar build SUCCESS، smoke test عبر /api/health SUCCESS، وTauri icon generation SUCCESS؛ خطوة NSIS installer ما زالت قيد التنفيذ.
 - لا يوجد حتى الآن تأكيد لإنتاج installer ناجح، ولا اختبار تثبيت فعلي على جهاز Windows.
