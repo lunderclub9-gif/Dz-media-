@@ -131,6 +131,24 @@
 - status
 - saved_at
 
+### published_posts
+- id
+- draft_id (unique FK)
+- slug (unique)
+- title / excerpt / body snapshot
+- content_type / language
+- status (published / unpublished)
+- published_at
+- created_at / updated_at
+
+### publication_logs
+- id
+- published_post_id
+- action (published / unpublished / republished)
+- status
+- details_json
+- created_at
+
 تُحفظ نسخة النص السابق قبل كل تعديل على المسودة القابلة للتحرير.
 
 ### published_posts
