@@ -33,6 +33,15 @@
 8. docs/SOURCE_REGISTRY.md
 9. services/news-radar/README.md
 
+## Automatic Ingestion Scheduler
+- Config: DZ_NEWS_RADAR_AUTO_INGEST_ENABLED (default false) and DZ_NEWS_RADAR_AUTO_INGEST_INTERVAL_MINUTES (15–1440, default 60).
+- scheduler.py runs ingestion in asyncio.to_thread inside FastAPI lifespan.
+- GET /api/scheduler/status reports enabled, interval, eligible sources, and latest run.
+- Dashboard overview displays schedule state.
+- Only enabled sources with reuse_policy link_only/summary_only/licensed are fetched; unknown is always skipped.
+- Run one Uvicorn worker when enabled to avoid duplicate loops.
+- No real sources are approved yet, so scheduler does zero network requests until an operator records permission.
+
 ## Source Permission Gate
 - sources.reuse_policy: unknown / link_only / summary_only / licensed.
 - New sources default unknown and ingestion skips them.
