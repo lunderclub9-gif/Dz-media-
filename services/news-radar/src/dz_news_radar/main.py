@@ -215,8 +215,10 @@ def list_articles(
         ).fetchone()[0]
         rows = connection.execute(
             f"""
-            SELECT articles.*, sources.name AS source_name
+            SELECT articles.*, sources.name AS source_name,
+                   categories.name AS category_name, categories.slug AS category_slug
             FROM articles JOIN sources ON sources.id = articles.source_id
+            LEFT JOIN categories ON categories.id = articles.category_id
             WHERE {where_sql}
             ORDER BY {order_sql}
             LIMIT ? OFFSET ?
