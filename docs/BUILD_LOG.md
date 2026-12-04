@@ -102,3 +102,33 @@
 - services/news-radar/README.md
 - docs/DATA_MODEL.md
 
+
+
+## الدفعة السابعة — لوحة تحكم Web عربية RTL (Ubuntu CI ناجح؛ Windows قيد التحقق)
+### ما أضيف
+- واجهة تحكم خفيفة باستخدام HTML/CSS/JavaScript دون React أو Node runtime في تشغيل التطبيق.
+- خدمة الملفات الثابتة من FastAPI عبر /assets، ولوحة التحكم على /dashboard، والجذر / يحوّل إلى /dashboard.
+- أقسام: لوحة عامة، الأخبار المجمعة، المصادر، التصنيفات، فاحص RSS.
+- إحصاءات المصادر والأخبار والتصنيفات، وآخر عمليات الجمع.
+- بحث وفلاتر وصفحات للأخبار، مع اختيار التصنيف يدوياً لكل خبر.
+- إضافة مصدر وتفعيله/تعطيله، وإضافة التصنيفات وتعديل الاسم وأرشفتها.
+- فحص RSS/Atom وعرض سجل الفحوصات.
+- تصميم RTL متجاوب للحاسوب والهاتف، مع استخدام textContent لعرض النصوص القادمة من API.
+- تضمين static assets في حزمة Python عبر setuptools package-data.
+- إضافة اختبار dashboard/static assets وإضافة node --check لملف JavaScript في CI.
+
+### التحقق
+- GitHub Actions run **47395448211**: Ubuntu SUCCESS، **42 passed, 1 warning in 1.07s** على نسخة الواجهة قبل إضافة فحص JS إلى workflow.
+- GitHub Actions run **47395493447**: Ubuntu اجتاز node --check وpytest؛ Windows قيد التحقق.
+- لا يوجد حتى الآن اختبار على جهاز المستخدم الشخصي، ولا توجد مصادقة؛ لا تعرض اللوحة للإنترنت.
+
+### الملفات
+- services/news-radar/src/dz_news_radar/main.py
+- services/news-radar/src/dz_news_radar/static/index.html
+- services/news-radar/src/dz_news_radar/static/styles.css
+- services/news-radar/src/dz_news_radar/static/app.js
+- services/news-radar/tests/test_dashboard.py
+- services/news-radar/pyproject.toml
+- services/news-radar/README.md
+- .github/workflows/news-radar-tests.yml
+
