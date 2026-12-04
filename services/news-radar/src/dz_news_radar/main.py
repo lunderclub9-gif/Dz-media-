@@ -655,6 +655,18 @@ def publish_approved_draft(payload: PublishDraftRequest):
         ).fetchone()[0]
         if source_count == 0:
             raise HTTPException(status_code=422, detail="A published article must retain at least one source")
+        unverified_sources = connection.execute(
+            """
+            SELECT COUNT(*)
+            FROM draft_sources
+            JOIN articles ON articles.id = draft_sources.article_id
+            JOIN sources ON sources.id = articles.source_id
+            WHERE draft_sources.draft_id = ? AND sources.reuse_policy = 'unknown'
+            """,
+            (payload.draft_id,),
+        ).fetchone()[0]
+        if unverified_sources:
+            raise HTTPException(status_code=409, detail="One or more linked sources no longer have a verified reuse policy")
         try:
             cursor = connection.execute(
                 """
@@ -851,8 +863,14 @@ def add_draft_source(draft_id: int, payload: DraftSourceCreate):
             raise HTTPException(status_code=404, detail="Draft not found")
         if draft["status"] not in {"draft", "needs_changes"}:
             raise HTTPException(status_code=409, detail="Sources can only be changed on editable drafts")
-        if connection.execute("SELECT id FROM articles WHERE id = ?", (payload.article_id,)).fetchone() is None:
+        article_source = connection.execute(
+            "SELECT sources.reuse_policy FROM articles JOIN sources ON sources.id = articles.source_id WHERE articles.id = ?",
+            (payload.article_id,),
+        ).fetchone()
+        if article_source is None:
             raise HTTPException(status_code=404, detail="Article not found")
+        if article_source["reuse_policy"] == "unknown":
+            raise HTTPException(status_code=403, detail="Source reuse policy must be verified before linking this article")
         try:
             connection.execute(
                 "INSERT INTO draft_sources(draft_id, article_id, usage_note, added_at) VALUES (?, ?, ?, ?)",
