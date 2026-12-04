@@ -104,18 +104,19 @@
 - body
 - content_type
 - language
-- status
+- status (draft / needs_review / needs_changes / approved / rejected)
 - created_at / updated_at
 
 ### draft_sources
 - draft_id
 - article_id
 - usage_note
+- added_at
 
 ### editorial_reviews
 - id
 - draft_id
-- reviewer_id
+- reviewer_name
 - decision
 - notes
 - reviewed_at
