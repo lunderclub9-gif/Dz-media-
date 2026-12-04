@@ -21,6 +21,7 @@
         <button class="nav-link" data-view="articles"><span>▤</span> الأخبار المجمعة</button>
         <button class="nav-link" data-view="events"><span>◉</span> الأحداث</button>
         <button class="nav-link" data-view="editorial"><span>✎</span> التحرير والمراجعة</button>
+        <button class="nav-link" data-view="website"><span>▣</span> إدارة الموقع</button>
         <button class="nav-link" data-view="sources"><span>◎</span> المصادر</button>
         <button class="nav-link" data-view="categories"><span>▦</span> التصنيفات</button>
         <button class="nav-link" data-view="checker"><span>⌁</span> فاحص RSS</button>
@@ -122,6 +123,22 @@
               <button class="button button-primary" type="submit" data-decision="approved">اعتماد</button>
             </form>
           </div>
+        </article>
+      </section>
+      <section class="view-panel" data-panel="website">
+        <div class="section-intro"><h2>إدارة الموقع والنشر</h2><p>نشر يدوي للمسودات المعتمدة فقط، مع إمكانية سحب المقال المنشور وتسجيل العملية.</p></div>
+        <article class="surface form-surface">
+          <div class="surface-heading"><div><h3>نشر مسودة معتمدة</h3><p>النشر إجراء صريح؛ لا توجد جدولة أو عملية نشر تلقائي.</p></div><a class="button button-quiet" href="/site" target="_blank" rel="noreferrer">فتح الموقع العام ↗</a></div>
+          <form id="publish-form" class="form-grid">
+            <label class="field field-grow">المسودة المعتمدة<select name="draft_id" id="publish-draft-select" required><option value="">اختر مسودة معتمدة</option></select></label>
+            <label class="field field-grow">الرابط المختصر Slug<input name="slug" required minlength="3" maxlength="180" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="national-news-update"></label>
+            <label class="field field-grow">مقتطف للواجهة الرئيسية<input name="excerpt" maxlength="600" placeholder="ملخص قصير للمقال"></label>
+            <div class="form-actions"><button class="button button-primary" type="submit">نشر المقال الآن</button></div>
+          </form>
+        </article>
+        <article class="surface">
+          <div class="surface-heading"><div><h3>المنشورات وإدارة الحالة</h3><p>المقالات المنشورة أو المسحوبة مؤقتاً من الموقع العام.</p></div></div>
+          <div id="publications-list" class="source-list"><div class="empty-state">لا توجد منشورات بعد.</div></div>
         </article>
       </section>
       <section class="view-panel" data-panel="sources">
