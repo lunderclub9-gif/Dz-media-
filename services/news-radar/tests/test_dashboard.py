@@ -27,6 +27,7 @@ def test_dashboard_and_static_assets_are_served(tmp_path, monkeypatch):
     assert 'data-panel="editorial"' in dashboard.text
     assert 'data-panel="website"' in dashboard.text
     assert 'data-panel="backups"' in dashboard.text
+    assert 'id="event-suggestions"' in dashboard.text
     assert 'id="scheduler-summary"' in dashboard.text
     assert 'id="auth-overlay"' in dashboard.text
     assert script.status_code == 200
@@ -37,6 +38,7 @@ def test_dashboard_and_static_assets_are_served(tmp_path, monkeypatch):
     assert "draft.revisions" in script.text
     assert "loadWebsiteManager" in script.text
     assert "loadBackups" in script.text
+    assert "loadEventSuggestions" in script.text
     assert "/api/scheduler/status" in script.text
     assert "runAI" in script.text
     assert "initAuth" in script.text
