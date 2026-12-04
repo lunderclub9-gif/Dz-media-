@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field, HttpUrl, field_validator
 
 
@@ -74,3 +76,20 @@ class IngestionResult(BaseModel):
 class FeedCheckRequest(BaseModel):
     url: HttpUrl
 
+
+
+class EventCreate(BaseModel):
+    title: str = Field(min_length=5, max_length=240)
+    summary: str | None = Field(default=None, max_length=2000)
+
+
+class EventUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=5, max_length=240)
+    summary: str | None = Field(default=None, max_length=2000)
+    status: Literal["open", "monitoring", "closed"] | None = None
+
+
+class EventArticleCreate(BaseModel):
+    article_id: int = Field(ge=1)
+    relation_type: Literal["independent", "syndicated", "official_statement", "context"] = "context"
+    match_reason: str | None = Field(default=None, max_length=500)
