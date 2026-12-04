@@ -100,6 +100,20 @@ State flow: `draft → needs_review → approved/rejected`; a change request mov
 
 Approval is not publication. There is no publishing endpoint in this MVP. Reviewer names are supplied by the local client because authentication and real user accounts are not implemented yet; do not expose this API publicly.
 
+## Public website and manual publishing
+
+- Public homepage: `/` redirects to `/site`.
+- Public article page: `/news/{slug}`.
+- `GET /api/public/articles` lists published articles only.
+- `GET /api/public/articles/{slug}` returns a published article snapshot and its original source links.
+- `GET /api/publications` lists admin publication records.
+- `POST /api/publications` publishes a draft only when its editorial status is `approved`; a source link is mandatory.
+- `POST /api/publications/{id}/unpublish` removes a post from public listings without deleting it.
+- `POST /api/publications/{id}/republish` restores a withdrawn post.
+- `GET /api/publications/{id}/logs` shows the publication audit trail.
+
+Publication copies the approved draft into an immutable public snapshot. The public site never displays drafts, submitted reviews, rejected drafts, or unpublished posts. Publishing is an explicit editor action; there is no scheduler or automatic publication. Social publishing, SEO sitemap/RSS, author profiles, image management, and production hosting are not implemented yet.
+
 ## Event workspace (human-curated)
 
 Events separate one developing story from the individual articles that cover it. The first version is deliberately manual; it never groups similar headlines automatically.
