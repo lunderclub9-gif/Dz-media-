@@ -56,6 +56,17 @@
 - الخدمة لا تحتوي مصادقة؛ localhost فقط.
 - لا يوجد فحص حي للمصادر حتى الآن.
 
+## Public Website + Website Manager
+- Public root redirects to /site; public article page /news/{slug}.
+- public/index.html and article.html use vanilla JS and textContent; no frontend build chain.
+- published_posts stores an immutable snapshot of an approved editorial draft.
+- publication_logs records publish/unpublish/republish actions.
+- POST /api/publications only accepts drafts with status approved and at least one linked source.
+- GET /api/public/articles exposes published posts only; unpublished posts return 404.
+- Admin dashboard has a website manager for manual publish, unpublish, and republish.
+- No scheduler, social publishing, sitemap/RSS, author pages, or production deployment.
+- Public pages have no login; admin dashboard and API also have no auth. Keep local only.
+
 ## Event Intelligence
 - news_events وevent_articles.
 - API: GET/POST /api/events، GET/PATCH /api/events/{id}، POST/DELETE ربط المقالات.
