@@ -98,6 +98,7 @@ def initialize_database(database_path: Path | str) -> None:
             connection.execute(
                 "ALTER TABLE articles ADD COLUMN category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL"
             )
+        connection.execute("CREATE INDEX IF NOT EXISTS idx_articles_category_id ON articles(category_id)")
         now = datetime.now(UTC).isoformat()
         defaults = [
             ("السياسة", "politics", "الأحزاب والانتخابات والسلطات والسياسات العامة"),
