@@ -1,6 +1,6 @@
 # DZ News Radar — MVP service
 
-First executable backend slice for DZ MEDIA. It currently supports manually registering RSS feeds, fetching them on demand, normalizing entries, storing source/article metadata in SQLite, and avoiding duplicate canonical URLs.
+First executable backend slice for DZ MEDIA. It supports registering RSS/Atom feeds, fetching them on demand, normalizing entries, storing source/article metadata in SQLite, and avoiding duplicate canonical URLs.
 
 ## Requirements
 
@@ -47,6 +47,28 @@ Example source body:
   "category": "general"
 }
 ```
+
+## Article listing, filters, and pagination
+
+`GET /api/articles` supports:
+- `q`: search in title and summary.
+- `source_id`: filter by source.
+- `category`: exact source category, e.g. `politics` or `economy`.
+- `language`: exact article language code, e.g. `ar` or `fr`.
+- `date_from` and `date_to`: inclusive ISO dates (`YYYY-MM-DD`), based on published date or discovery date when publication date is missing.
+- `sort`: `newest` (default), `oldest`, or `title`.
+- `limit`: page size, 1–200 (default 50).
+- `offset`: number of matching rows to skip (default 0).
+
+The response remains a JSON array for backward compatibility. Pagination metadata is returned in headers:
+- `X-Total-Count`: total rows matching the filters before pagination.
+- `X-Page-Limit`: requested page size.
+- `X-Page-Offset`: requested offset.
+
+Example:
+`GET /api/articles?category=politics&language=ar&date_from=2026-12-01&sort=newest&limit=20&offset=0`
+
+Invalid sort values, invalid date ranges, and out-of-range pagination values return HTTP 422.
 
 ## Current limitations and safety
 
