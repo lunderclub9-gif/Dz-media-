@@ -14,7 +14,7 @@ The app remains local-first. RSS fetching and optional Gemini use the network on
 
 ## Build on Windows
 
-Requirements: Windows 10/11 x64, Python 3.12 through uv, Node.js 22, Rust stable/MSVC build tools, and WebView2 Runtime.
+Requirements: Windows 10/11 x64, Python 3.12 through uv, Node.js 22, Rust 1.94+ with MSVC build tools, and WebView2 Runtime.
 
 From the repository root:
 
@@ -22,6 +22,7 @@ From the repository root:
 ./desktop/build-sidecar.ps1
 cd desktop
 npm install
+npm run icon
 npm run build
 ```
 
