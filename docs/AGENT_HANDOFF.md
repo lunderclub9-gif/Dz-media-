@@ -29,7 +29,8 @@
 5. docs/ROADMAP.md
 6. docs/DATA_MODEL.md
 7. docs/BUILD_LOG.md
-8. services/news-radar/README.md
+8. docs/SOURCE_REGISTRY.md
+9. services/news-radar/README.md
 
 ## الحالة التقنية
 خدمة FastAPI + SQLite في services/news-radar.
@@ -45,6 +46,7 @@
 - الاستجابة ما زالت JSON array لتوافق النسخة السابقة.
 - اختبارات صمود RSS/Atom واختبارات API للبحث والفلاتر والترتيب والصفحات.
 - نطاق التبعيات مثبت: FastAPI >=0.115,<0.120 وHTTPX >=0.27,<0.29؛ لا توسع هذه الحدود دون تشغيل CI.
+- سجل المصادر المرشحة في docs/SOURCE_REGISTRY.md. لا توجد مصادر معتمدة أو مفعلة افتراضياً حتى الآن.
 
 ## آخر تحقق فعلي
 GitHub Actions run **47392902045**:
@@ -55,30 +57,29 @@ GitHub Actions run **47392902045**:
 
 تنبيه: سبق أن فشل CI run 47392817532 بسبب توافق FastAPI 0.165.1 مع telemetry عند استخدام TestClient. تم إصلاح ذلك بتثبيت نطاق FastAPI وHTTPX، ثم نجح run 47392902045. لا تتجاهل هذه المعلومة عند تحديث التبعيات.
 
-هذه النتيجة CI آلية وليست اختبار Windows أو اختبار مصادر جزائرية حقيقية.
+هذه نتيجة CI آلية وليست اختبار Windows أو اختبار مصادر جزائرية حقيقية.
 
 ## أول مهمة للوكيل التالي
-**تحقق من مصادر الأخبار الجزائرية الحقيقية.**
-- ابحث عن RSS/Atom الرسمي لكل ناشر أو endpoint موثق.
-- تحقق من أن الرابط يعمل فعلياً، ومن شروط الاستخدام وrobots/access policy ومعدل الطلبات.
-- لا تتجاوز paywalls أو تسجيل الدخول أو قيود البوتات.
-- لا تخترع روابط RSS ولا تعتمد مصادر غير مؤكدة.
-- سجل اسم المصدر واللغة والتصنيف ورابط feed ووقت التحقق وشروط الاستخدام.
-- لا تضع أي feed ضمن مصادر افتراضية قبل التحقق.
-بعد ذلك:
-1. شغّل الخدمة على Windows/Python 3.12.
-2. اختبر /api/health و/docs وإضافة مصدر وجمعه.
-3. أضف تصنيفاً أولياً قابلاً للتعديل إذا لزم.
-4. ابدأ واجهة Web RTL خفيفة بعد استقرار API والمصادر.
+بناء أداة فحص feeds آمنة، ثم التحقق من المصادر المرشحة:
+- TSA: https://www.tsa-algerie.com/feed/
+- Ennahar Online: https://www.ennaharonline.com/feed/
+- El Watan: https://feeds.feedburner.com/elwatan/4pwdGeU2mTa
+
+يجب أن تتحقق الأداة من status وContent-Type وXML/Atom parsing وعدد العناصر مع timeout وUser-Agent وحد تحويلات. لا تجمع المقالات ولا تضف المصادر لقاعدة البيانات خلال خطوة الفحص.
+بعد الفحص:
+- راجع شروط الناشر وحقوق إعادة الاستخدام ومعدل الطلب.
+- لا تعتبر الدليل الخارجي ترخيصاً.
+- لا تضف APS حتى يتوفر endpoint رسمي صالح أو موافقة واضحة؛ راجع SOURCE_REGISTRY.md.
 
 ## بعد ذلك
-- Event Intelligence لتجميع تغطيات الحدث.
-- Editorial Workspace بمسودات مرتبطة بمصادرها ومراجعة بشرية.
-- Control Center Web.
-- Website Manager والموقع العام.
-- تطبيق Windows عبر Tauri بعد استقرار الواجهة.
-- Social Publisher عبر واجهات رسمية فقط.
-- Cloud worker بعد المصادقة وإدارة الأسرار وحدود الاستضافة.
+1. شغّل الخدمة على Windows/Python 3.12.
+2. اختبر /api/health و/docs وإضافة مصدر وجمعه بعد الاعتماد.
+3. أضف تصنيفاً أولياً قابلاً للتعديل.
+4. ابدأ واجهة Web RTL خفيفة بعد استقرار API والمصادر.
+5. Event Intelligence ثم Editorial Workspace ثم Website Manager.
+6. تطبيق Windows عبر Tauri بعد استقرار الواجهة.
+7. Social Publisher عبر واجهات رسمية فقط.
+8. Cloud worker بعد المصادقة وإدارة الأسرار وحدود الاستضافة.
 
 ## أسلوب العمل
 - تغييرات صغيرة واختبارات لكل منطق جديد.
