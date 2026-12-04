@@ -89,9 +89,9 @@
 - إضافة اختبارات للـ CRUD، منع التكرار، التصنيف، التصفية، تعطيل التصنيف، التحقق من المدخلات، وترقية قاعدة قديمة دون فقد البيانات.
 
 ### التحقق
-- GitHub Actions run **47394838600**: Linux SUCCESS، **41 passed, 1 warning in 0.98s**.
-- Windows runner في التشغيل نفسه انتقل إلى خطوة pytest؛ النتيجة النهائية لم تُسجل بعد.
-- التغيير الأخير لإضافة فهرس category_id والتوثيق حدث بعد تشغيل هذا الـ run؛ يجب أن يعاد CI على أحدث commit قبل إعلان الدفعة كاملة.
+- GitHub Actions run **47394885028** على أحدث commit برمجي: Ubuntu SUCCESS، **41 passed, 1 warning in 0.73s**.
+- التشغيل نفسه على Windows SUCCESS، **41 passed, 1 warning in 4.54s**.
+- شمل التشغيل ترقية قاعدة SQLite القديمة وإضافة فهرس category_id.
 
 ### الملفات
 - services/news-radar/src/dz_news_radar/database.py
