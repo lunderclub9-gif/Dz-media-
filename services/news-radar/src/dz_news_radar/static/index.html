@@ -20,6 +20,7 @@
         <button class="nav-link active" data-view="dashboard"><span>◫</span> لوحة التحكم</button>
         <button class="nav-link" data-view="articles"><span>▤</span> الأخبار المجمعة</button>
         <button class="nav-link" data-view="events"><span>◉</span> الأحداث</button>
+        <button class="nav-link" data-view="editorial"><span>✎</span> التحرير والمراجعة</button>
         <button class="nav-link" data-view="sources"><span>◎</span> المصادر</button>
         <button class="nav-link" data-view="categories"><span>▦</span> التصنيفات</button>
         <button class="nav-link" data-view="checker"><span>⌁</span> فاحص RSS</button>
@@ -79,6 +80,48 @@
             <label class="field field-grow">سبب الربط<input name="match_reason" maxlength="500" placeholder="لماذا يرتبط هذا الخبر بالحدث؟"></label>
             <div class="form-actions"><button class="button button-primary" type="submit">ربط الخبر</button></div>
           </form>
+        </article>
+      </section>
+      <section class="view-panel" data-panel="editorial">
+        <div class="section-intro"><h2>مساحة التحرير والمراجعة</h2><p>إنشاء مسودات أصلية مرتبطة بالمصادر، ثم إرسالها لمراجعة بشرية قبل اعتمادها.</p></div>
+        <article class="surface form-surface">
+          <div class="surface-heading"><div><h3>إنشاء مسودة جديدة</h3><p>لا يكتب النظام المحتوى تلقائياً في هذه النسخة؛ المحرر مسؤول عن الصياغة والإسناد.</p></div></div>
+          <form id="editorial-create-form" class="form-grid">
+            <label class="field field-grow">عنوان المسودة<input name="title" required minlength="3" maxlength="240" placeholder="عنوان الخبر أو التحليل"></label>
+            <label class="field">نوع المادة<select name="content_type"><option value="news">خبر</option><option value="analysis">تحليل</option><option value="opinion">رأي</option><option value="statement">بيان</option><option value="correction">تصحيح</option></select></label>
+            <label class="field">اللغة<select name="language"><option value="ar">العربية</option><option value="fr">الفرنسية</option><option value="en">الإنجليزية</option></select></label>
+            <label class="field field-grow">الحدث المرتبط (اختياري)<select name="event_id" id="draft-event-select"><option value="">دون حدث</option></select></label>
+            <label class="field field-grow">نص المسودة<textarea name="body" required minlength="20" maxlength="30000" rows="4" placeholder="اكتب صياغة أصلية، واربط مصادرها بعد الإنشاء..."></textarea></label>
+            <div class="form-actions"><button class="button button-primary" type="submit">إنشاء المسودة</button></div>
+          </form>
+        </article>
+        <div class="content-grid">
+          <article class="surface"><div class="surface-heading"><div><h3>المسودات</h3><p>حالة كل مادة تحريرية</p></div></div><div id="drafts-list" class="run-list"><div class="empty-state">لا توجد مسودات بعد.</div></div></article>
+          <article class="surface"><div class="surface-heading"><div><h3>تفاصيل المسودة</h3><p>المحتوى والمصادر وسجل المراجعة</p></div></div><div id="draft-detail"><div class="empty-state">اختر مسودة لعرض تفاصيلها.</div></div></article>
+        </div>
+        <article class="surface">
+          <div class="surface-heading"><div><h3>إجراءات المسودة المحددة</h3><p>أضف مصدراً، عدّل المسودة، أو أرسلها للمراجعة البشرية.</p></div></div>
+          <form id="draft-edit-form" class="form-grid">
+            <label class="field field-grow">العنوان<input name="title" required minlength="3" maxlength="240"></label>
+            <label class="field field-grow">النص<textarea name="body" required minlength="20" maxlength="30000" rows="4"></textarea></label>
+            <div class="form-actions"><button class="button button-quiet" type="submit">حفظ التعديلات</button></div>
+          </form>
+          <div class="divider-line"></div>
+          <form id="draft-source-form" class="form-grid">
+            <label class="field field-grow">الخبر المصدر<select name="article_id" id="draft-article-select" required><option value="">اختر خبراً</option></select></label>
+            <label class="field field-grow">ملاحظة الإسناد<input name="usage_note" maxlength="500" placeholder="المعلومة التي يدعمها هذا المصدر"></label>
+            <div class="form-actions"><button class="button button-quiet" type="submit">ربط المصدر</button></div>
+          </form>
+          <div class="review-actions">
+            <button class="button button-primary" id="submit-draft" type="button">إرسال للمراجعة</button>
+            <form id="draft-review-form" class="form-grid">
+              <label class="field">اسم المراجع<input name="reviewer_name" value="محرر محلي" minlength="2" maxlength="100"></label>
+              <label class="field field-grow">ملاحظات المراجعة<input name="notes" maxlength="2000" placeholder="ملاحظات أو أسباب القرار"></label>
+              <button class="button button-quiet" type="submit" data-decision="changes_requested">طلب تعديلات</button>
+              <button class="button button-quiet" type="submit" data-decision="rejected">رفض</button>
+              <button class="button button-primary" type="submit" data-decision="approved">اعتماد</button>
+            </form>
+          </div>
         </article>
       </section>
       <section class="view-panel" data-panel="sources">
