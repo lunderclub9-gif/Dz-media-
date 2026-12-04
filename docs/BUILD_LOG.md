@@ -174,9 +174,8 @@
 - أضيفت ملفات public HTML/CSS/JS إلى حزمة Python.
 
 ### التحقق
-- GitHub Actions run **47397325190**: Ubuntu SUCCESS، **57 passed, 1 warning in 1.62s**، وفحص JavaScript للوحة والموقع العام نجح.
-- Windows runner اجتاز تثبيت الحزم وفحص JavaScript ويجري pytest؛ لم تظهر النتيجة النهائية بعد.
-- التغيير اللاحق لوسم meta description والتوثيق لا يغير منطق Python؛ لكن يلزم متابعة نتيجة Windows.
+- GitHub Actions run **47397387728** على أحدث كود للموقع: Ubuntu وWindows SUCCESS، **57 passed, 1 warning** لكل نظام (Ubuntu 1.69s، Windows 10.55s).
+- فحص JavaScript للوحة التحكم والموقع العام نجح على النظامين.
 
 ### القيود
 - النشر يدوي فقط؛ لا جدولة ولا نشر اجتماعي.
