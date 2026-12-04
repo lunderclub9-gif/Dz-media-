@@ -6,6 +6,7 @@
 - Repository: lunderclub9-gif/Dz-media-
 - Stable baseline: main
 - Current development branch: feature/news-radar-mvp
+- Draft Pull Request: https://github.com/lunderclub9-gif/Dz-media-/pull/1
 - لا تدمج إلى main دون اختبارات ومراجعة صريحة.
 - لا تحذف أو تعِد كتابة الوثائق القائمة بلا سبب.
 - لا تفترض أن الكود اجتاز الاختبارات لمجرد وجود ملفات الاختبار.
@@ -41,16 +42,15 @@
 - اختبارات unit/integration أولية.
 - GitHub Actions workflow لتشغيل pytest.
 
-**آخر نتيجة موثقة:** GitHub Actions run 47391379718 نجح، وpytest أظهر 5 passed باستخدام Python 3.12.16. هذه ليست بعد نتيجة تشغيل محلي على Windows أو اختباراً مع مصدر إخباري جزائري حي.
+**آخر تحقق موثق:** GitHub Actions run 47391730547 نجح بعد تحديث نسخ Actions. تشغيل pytest الأول أظهر 5 passed على Python 3.12.16. الاختبارات تستخدم RSS محاكياً، وليست اختباراً لمصدر جزائري حي.
 
 راجع docs/BUILD_LOG.md للتفاصيل الدقيقة.
 
 ## أول مهمة للوكيل التالي
 1. تحقق من الفرع الحالي وآخر commits وحالة المستودع.
-2. تحقق من أحدث نتيجة GitHub Actions.
-3. شغّل الخدمة على Windows/Python 3.12 وفق services/news-radar/README.md.
-4. تحقق من /api/health و/docs، ثم أضف RSS تجريبياً مسموحاً وشغّل ingestion.
-5. سجّل النتائج الحقيقية في docs/BUILD_LOG.md، وأصلح أي فشل قبل توسيع الميزات.
+2. شغّل الخدمة على Windows/Python 3.12 وفق services/news-radar/README.md.
+3. تحقق من /api/health و/docs، ثم أضف RSS تجريبياً مسموحاً وشغّل ingestion.
+4. سجّل النتائج الحقيقية في docs/BUILD_LOG.md، وأصلح أي فشل قبل توسيع الميزات.
 
 ## بعد الاختبار التشغيلي
 - إضافة اختبارات لفشل الشبكة وHTTP status غير الناجح وfeed تالف.
