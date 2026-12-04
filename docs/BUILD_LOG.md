@@ -198,7 +198,7 @@
 
 ### التحقق
 - GitHub Actions run **47398016322**: Ubuntu وWindows SUCCESS، **64 passed لكل نظام**، اختبارات المساعد استخدمت mocks ولم تتصل بـGemini فعلياً.
-- GitHub Actions run **47398162445** على واجهة AI: Ubuntu اجتاز node --check وpytest بـ**64 passed, 1 warning in 1.85s**؛ Windows قيد التحقق عند التوثيق.
+- GitHub Actions run **47398162445** على واجهة AI: Ubuntu وWindows SUCCESS، **64 passed, 1 warning** لكل نظام، ونجح فحص JavaScript للوحة والموقع العام على النظامين.
 - لم يتم إدخال أي API key أو إجراء استدعاء فعلي لخدمة Gemini.
 
 ### قيود وخصوصية
