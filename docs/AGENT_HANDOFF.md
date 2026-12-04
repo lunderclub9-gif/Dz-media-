@@ -56,6 +56,15 @@
 - الخدمة لا تحتوي مصادقة؛ localhost فقط.
 - لا يوجد فحص حي للمصادر حتى الآن.
 
+## Backup and Restore
+- backups.py uses SQLite online backup API, integrity_check, and local backups directory beside the DB.
+- GET /api/backups; POST /api/backups; POST /api/backups/{filename}/restore with confirmation="RESTORE".
+- Restore creates a pre-restore safety snapshot, restores the chosen DB, reinitializes schema, and revokes all admin sessions.
+- Filename regex prevents traversal; corrupt backup is rejected and rollback is attempted.
+- Dashboard panel supports create/list/restore.
+- Files are unencrypted and contain all DB records; keep private, never commit to Git.
+- No scheduler, retention, cloud backup, or encryption.
+
 ## Authentication
 - Single administrator account; first-run setup via /api/auth/setup.
 - Password hashing uses hashlib.scrypt; session token random and stored as SHA-256 digest in admin_sessions.
@@ -66,7 +75,7 @@
 - CLI recovery: dz-news-radar-reset-password --username admin; revokes existing sessions without deleting data.
 - auth_required defaults true in get_settings; Settings default false only for test construction. .env.example sets true.
 - no email recovery, no multiple accounts or roles.
-- CI run 47399194182 checks the new CLI/auth changes; result pending at documentation time.
+- CI run 47399194182: Ubuntu and Windows SUCCESS, 70 passed each. Backup/restore latest run 47399673680: Ubuntu SUCCESS, 73 passed; Windows still running at documentation time.
 
 ## Public Website + Website Manager
 - Public root redirects to /site; public article page /news/{slug}.
