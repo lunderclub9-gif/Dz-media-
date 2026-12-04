@@ -98,6 +98,35 @@ CREATE TABLE IF NOT EXISTS editorial_draft_revisions (
 CREATE INDEX IF NOT EXISTS idx_editorial_revisions_draft_id
     ON editorial_draft_revisions(draft_id, id DESC);
 
+CREATE TABLE IF NOT EXISTS published_posts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    draft_id INTEGER NOT NULL UNIQUE REFERENCES editorial_drafts(id) ON DELETE RESTRICT,
+    slug TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    excerpt TEXT,
+    body TEXT NOT NULL,
+    content_type TEXT NOT NULL,
+    language TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('published', 'unpublished')),
+    published_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS publication_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    published_post_id INTEGER NOT NULL REFERENCES published_posts(id) ON DELETE RESTRICT,
+    action TEXT NOT NULL CHECK (action IN ('published', 'unpublished', 'republished')),
+    status TEXT NOT NULL,
+    details_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_published_posts_status_date
+    ON published_posts(status, published_at DESC);
+CREATE INDEX IF NOT EXISTS idx_publication_logs_post_id
+    ON publication_logs(published_post_id, id DESC);
+
 CREATE TABLE IF NOT EXISTS news_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT NOT NULL,
