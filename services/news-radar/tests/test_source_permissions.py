@@ -164,3 +164,44 @@ def test_ingestion_fetches_only_sources_with_explicit_reuse_policy(client, monke
     assert result["feeds_checked"] == 1
     assert fetched == [approved["feed_url"]]
     assert unknown["feed_url"] not in fetched
+
+
+def test_link_only_source_does_not_store_rss_description(client, monkeypatch):
+    _, db, settings = client
+    import dz_news_radar.ingestion as ingestion
+
+    class FakeResponse:
+        content = b"""<rss version="2.0"><channel><title>Feed</title><item><title>Link only headline</title><link>https://link-only.test/story</link><description>Do not store this summary</description></item></channel></rss>"""
+
+        def raise_for_status(self):
+            return None
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def get(self, url):
+            return FakeResponse()
+
+    monkeypatch.setattr(ingestion.httpx, "Client", FakeClient)
+    from dz_news_radar.database import initialize_database
+    initialize_database(db)
+    with connect(db) as connection:
+        connection.execute(
+            """
+            INSERT INTO sources(name, feed_url, language, category, created_at, reuse_policy, terms_url, permission_note)
+            VALUES (?, ?, ?, ?, ?, 'link_only', ?, ?)
+            """,
+            ("Link only", "https://link-only.test/feed.xml", "ar", "general", utc_now(),
+             "https://link-only.test/terms", "Publisher permits link-only metadata."),
+        )
+    run_ingestion(db, settings)
+    with connect(db) as connection:
+        article = connection.execute("SELECT summary FROM articles WHERE title = ?", ("Link only headline",)).fetchone()
+    assert article["summary"] is None
