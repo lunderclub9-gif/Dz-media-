@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 import json
+import re
+import sqlite3
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Literal
@@ -13,11 +15,12 @@ from fastapi.staticfiles import StaticFiles
 from .config import get_settings
 from .ai_assistant import AIProviderError, generate_json
 from .auth import SESSION_COOKIE, clear_session_cookie, current_admin, hash_password, issue_session, revoke_current_session, token_digest, verify_password
+from .backups import backup_directory, create_database_backup, restore_database_backup
 from .database import connect, initialize_database
 from .ingestion import run_ingestion
 from .normalization import utc_now
 from .feed_checker import check_feed
-from .schemas import AIDraftRequest, AISummarizeRequest, ArticleCategoryUpdate, ArticleRead, AuthChangePasswordRequest, AuthLoginRequest, AuthSetupRequest, CategoryCreate, CategoryUpdate, DraftCreate, DraftReviewCreate, DraftSourceCreate, DraftUpdate, EventArticleCreate, EventCreate, EventUpdate, FeedCheckRequest, IngestionResult, PublishDraftRequest, SourceCreate, SourceRead, SourceUpdate
+from .schemas import AIDraftRequest, AISummarizeRequest, ArticleCategoryUpdate, ArticleRead, AuthChangePasswordRequest, AuthLoginRequest, AuthSetupRequest, CategoryCreate, CategoryUpdate, DraftCreate, DraftReviewCreate, DraftSourceCreate, DraftUpdate, EventArticleCreate, EventCreate, EventUpdate, FeedCheckRequest, IngestionResult, BackupRestoreRequest, PublishDraftRequest, SourceCreate, SourceRead, SourceUpdate
 
 
 settings = get_settings()
@@ -409,6 +412,59 @@ def _validate_ai_citations(result: dict, field: str, allowed_ids: set[int]):
             raise AIProviderError(502, "missing_source_citations")
         if any(not isinstance(value, int) or value not in allowed_ids for value in source_ids):
             raise AIProviderError(502, "unknown_source_citation")
+
+
+@app.get("/api/backups")
+def list_backups():
+    directory = backup_directory(settings.database_path)
+    if not directory.exists():
+        return []
+    items = []
+    for path in sorted(directory.glob("dz-media-*.sqlite3"), key=lambda item: item.stat().st_mtime, reverse=True):
+        stat = path.stat()
+        items.append({
+            "filename": path.name,
+            "size_bytes": stat.st_size,
+            "modified_at": datetime.fromtimestamp(stat.st_mtime, UTC).isoformat(),
+        })
+    return items
+
+
+@app.post("/api/backups", status_code=201)
+def create_backup():
+    try:
+        path = create_database_backup(settings.database_path)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Database file not found") from exc
+    except (OSError, sqlite3.DatabaseError) as exc:
+        raise HTTPException(status_code=500, detail="Backup creation failed") from exc
+    return {"filename": path.name, "size_bytes": path.stat().st_size}
+
+
+@app.post("/api/backups/{backup_name}/restore")
+def restore_backup(backup_name: str, payload: BackupRestoreRequest):
+    if not re.fullmatch(r"dz-media-\d{8}-\d{6}-[0-9a-f]{8}\.sqlite3", backup_name):
+        raise HTTPException(status_code=404, detail="Backup not found")
+    source_path = backup_directory(settings.database_path) / backup_name
+    if not source_path.is_file():
+        raise HTTPException(status_code=404, detail="Backup not found")
+    try:
+        pre_restore = create_database_backup(settings.database_path)
+        restore_database_backup(settings.database_path, source_path)
+        initialize_database(settings.database_path)
+    except (OSError, sqlite3.DatabaseError) as exc:
+        try:
+            if "pre_restore" in locals():
+                restore_database_backup(settings.database_path, pre_restore)
+                initialize_database(settings.database_path)
+        except Exception:
+            raise HTTPException(status_code=500, detail="Restore failed and automatic rollback also failed") from exc
+        raise HTTPException(status_code=422, detail="Backup restore failed; current database was rolled back") from exc
+    return {
+        "restored": backup_name,
+        "safety_backup": pre_restore.name,
+        "message": "Database restored. Sign in again if the restored session is no longer valid.",
+    }
 
 
 @app.get("/api/ai/status")
