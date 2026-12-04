@@ -25,11 +25,13 @@ def test_dashboard_and_static_assets_are_served(tmp_path, monkeypatch):
     assert "مركز إدارة الأخبار" in dashboard.text
     assert 'data-panel="events"' in dashboard.text
     assert 'data-panel="editorial"' in dashboard.text
+    assert 'data-panel="website"' in dashboard.text
     assert script.status_code == 200
     assert "api" in script.text
     assert "loadEvents" in script.text
     assert "relationLabel" in script.text
     assert "loadEditorial" in script.text
     assert "draft.revisions" in script.text
+    assert "loadWebsiteManager" in script.text
     assert styles.status_code == 200
     assert "grid-template-columns" in styles.text
