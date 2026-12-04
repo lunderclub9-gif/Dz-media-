@@ -22,7 +22,8 @@ class FakeClient:
     def __exit__(self, *args):
         return False
 
-    def get(self, url):
+    def stream(self, method, url):
+        assert method == "GET"
         value = self.responses[url]
         if isinstance(value, Exception):
             raise value
@@ -90,6 +91,13 @@ def test_valid_xml_with_unexpected_content_type_is_still_accepted():
     result = run(url, {url: response(url, RSS, content_type="text/plain")})
     assert result["ok"] is True
     assert "non-standard Content-Type" in result["reason"]
+
+
+def test_oversized_feed_is_rejected_before_xml_parsing():
+    url = "https://tsa-algerie.com/feed/"
+    result = run(url, {url: response(url, RSS + (b" " * (feed_checker.MAX_RESPONSE_BYTES + 1)))})
+    assert result["ok"] is False
+    assert result["reason"] == f"Response exceeds {feed_checker.MAX_RESPONSE_BYTES} bytes"
 
 
 def test_malformed_xml_is_reported():
