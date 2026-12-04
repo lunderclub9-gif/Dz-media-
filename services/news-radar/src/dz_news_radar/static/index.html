@@ -19,6 +19,7 @@
       <nav class="main-nav" aria-label="التنقل الرئيسي">
         <button class="nav-link active" data-view="dashboard"><span>◫</span> لوحة التحكم</button>
         <button class="nav-link" data-view="articles"><span>▤</span> الأخبار المجمعة</button>
+        <button class="nav-link" data-view="events"><span>◉</span> الأحداث</button>
         <button class="nav-link" data-view="sources"><span>◎</span> المصادر</button>
         <button class="nav-link" data-view="categories"><span>▦</span> التصنيفات</button>
         <button class="nav-link" data-view="checker"><span>⌁</span> فاحص RSS</button>
@@ -55,6 +56,30 @@
           <label class="field">الترتيب<select id="article-sort"><option value="newest">الأحدث</option><option value="oldest">الأقدم</option><option value="title">العنوان</option></select></label>
         </div><div class="filter-footer"><span id="article-total">0 نتيجة</span><button class="button button-quiet" id="clear-filters" type="button">مسح الفلاتر</button></div></div>
         <article class="surface table-surface"><div class="table-wrap"><table><thead><tr><th>العنوان</th><th>المصدر</th><th>التاريخ</th><th>اللغة</th><th>التصنيف التحريري</th></tr></thead><tbody id="articles-body"><tr><td colspan="5" class="empty-cell">لا توجد أخبار لعرضها.</td></tr></tbody></table></div><div class="pagination"><button class="button button-quiet" id="articles-prev" type="button">السابق</button><span id="page-indicator">صفحة 1</span><button class="button button-quiet" id="articles-next" type="button">التالي</button></div></article>
+      </section>
+      <section class="view-panel" data-panel="events">
+        <div class="section-intro"><h2>ذكاء الأحداث</h2><p>تجميع يدوي للتغطيات المرتبطة بالحدث نفسه، مع التمييز بين التغطية المستقلة والنقل والبيانات الرسمية.</p></div>
+        <article class="surface form-surface">
+          <div class="surface-heading"><div><h3>إنشاء حدث</h3><p>لا يجمع النظام الأخبار المتشابهة تلقائياً؛ المحرر يقرر الروابط.</p></div></div>
+          <form id="event-form" class="form-grid">
+            <label class="field field-grow">عنوان الحدث<input name="title" required minlength="5" maxlength="240" placeholder="مثال: تطورات مشروع..."></label>
+            <label class="field field-grow">ملخص أولي<input name="summary" maxlength="2000" placeholder="سياق مختصر للحدث"></label>
+            <div class="form-actions"><button class="button button-primary" type="submit">إنشاء الحدث</button></div>
+          </form>
+        </article>
+        <div class="content-grid">
+          <article class="surface"><div class="surface-heading"><div><h3>قائمة الأحداث</h3><p>الأحداث المفتوحة وتحت المتابعة والمغلقة</p></div></div><div id="events-list" class="run-list"><div class="empty-state">لا توجد أحداث بعد.</div></div></article>
+          <article class="surface"><div class="surface-heading"><div><h3>تفاصيل الحدث</h3><p>مصادره وتغطيته الزمنية</p></div></div><div id="event-detail"><div class="empty-state">اختر حدثاً من القائمة لعرض تفاصيله.</div></div></article>
+        </div>
+        <article class="surface">
+          <div class="surface-heading"><div><h3>ربط خبر بالحدث المحدد</h3><p>حدد نوع العلاقة؛ لا يُحتسب المصدر مستقلاً إلا إذا صنّفه المحرر كذلك.</p></div></div>
+          <form id="event-article-form" class="form-grid">
+            <label class="field field-grow">الخبر<select name="article_id" id="event-article-select" required><option value="">اختر خبراً</option></select></label>
+            <label class="field">نوع العلاقة<select name="relation_type"><option value="independent">تغطية مستقلة</option><option value="syndicated">نقل / إعادة نشر</option><option value="official_statement">بيان رسمي</option><option value="context">سياق مرتبط</option></select></label>
+            <label class="field field-grow">سبب الربط<input name="match_reason" maxlength="500" placeholder="لماذا يرتبط هذا الخبر بالحدث؟"></label>
+            <div class="form-actions"><button class="button button-primary" type="submit">ربط الخبر</button></div>
+          </form>
+        </article>
       </section>
       <section class="view-panel" data-panel="sources">
         <div class="section-intro"><h2>إدارة المصادر</h2><p>إضافة مصادر RSS المسموح بالوصول إليها، وتعطيلها أو تفعيلها يدوياً.</p></div>
