@@ -2,21 +2,22 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 import json
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query, Response
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
 from .ai_assistant import AIProviderError, generate_json
+from .auth import SESSION_COOKIE, clear_session_cookie, current_admin, hash_password, issue_session, revoke_current_session, token_digest, verify_password
 from .database import connect, initialize_database
 from .ingestion import run_ingestion
 from .normalization import utc_now
 from .feed_checker import check_feed
-from .schemas import AIDraftRequest, AISummarizeRequest, ArticleCategoryUpdate, ArticleRead, CategoryCreate, CategoryUpdate, DraftCreate, DraftReviewCreate, DraftSourceCreate, DraftUpdate, EventArticleCreate, EventCreate, EventUpdate, FeedCheckRequest, IngestionResult, PublishDraftRequest, SourceCreate, SourceRead, SourceUpdate
+from .schemas import AIDraftRequest, AISummarizeRequest, ArticleCategoryUpdate, ArticleRead, AuthChangePasswordRequest, AuthLoginRequest, AuthSetupRequest, CategoryCreate, CategoryUpdate, DraftCreate, DraftReviewCreate, DraftSourceCreate, DraftUpdate, EventArticleCreate, EventCreate, EventUpdate, FeedCheckRequest, IngestionResult, PublishDraftRequest, SourceCreate, SourceRead, SourceUpdate
 
 
 settings = get_settings()
@@ -36,6 +37,23 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def admin_authentication_middleware(request: Request, call_next):
+    path = request.url.path
+    public_api_paths = {
+        "/api/health",
+        "/api/auth/status",
+        "/api/auth/setup",
+        "/api/auth/login",
+        "/api/auth/logout",
+    }
+    is_public_api = path in public_api_paths or path.startswith("/api/public/")
+    protected_path = path.startswith("/api/") or path in {"/docs", "/redoc", "/openapi.json"}
+    if protected_path and not is_public_api and current_admin(request, settings.database_path) is None:
+        return JSONResponse(status_code=401, content={"detail": "Authentication required"})
+    return await call_next(request)
 
 
 app.mount("/assets", StaticFiles(directory=STATIC_DIR), name="assets")
@@ -67,6 +85,106 @@ def public_article_page(slug: str):
     if exists is None:
         raise HTTPException(status_code=404, detail="Published article not found")
     return FileResponse(PUBLIC_DIR / "article.html")
+
+
+@app.get("/api/auth/status")
+def auth_status(request: Request):
+    with connect(settings.database_path) as connection:
+        user = connection.execute("SELECT username FROM admin_users WHERE id = 1").fetchone()
+    session = current_admin(request, settings.database_path)
+    return {
+        "setup_required": user is None,
+        "authenticated": session is not None,
+        "username": session["username"] if session else None,
+        "session_ttl_hours": settings.session_ttl_hours,
+    }
+
+
+@app.post("/api/auth/setup", status_code=201)
+def auth_setup(payload: AuthSetupRequest, request: Request, response: Response):
+    username = payload.username.strip().lower()
+    salt, password_hash = hash_password(payload.password)
+    now = utc_now()
+    with connect(settings.database_path) as connection:
+        if connection.execute("SELECT id FROM admin_users LIMIT 1").fetchone() is not None:
+            raise HTTPException(status_code=409, detail="Initial administrator is already configured")
+        connection.execute(
+            """
+            INSERT INTO admin_users(id, username, password_salt, password_hash, created_at, password_changed_at)
+            VALUES (1, ?, ?, ?, ?, ?)
+            """,
+            (username, salt, password_hash, now, now),
+        )
+    issue_session(1, settings, request, response, settings.database_path)
+    return {"authenticated": True, "username": username}
+
+
+@app.post("/api/auth/login")
+def auth_login(payload: AuthLoginRequest, request: Request, response: Response):
+    username = payload.username.strip().lower()
+    now = datetime.now(UTC)
+    cutoff = (now - timedelta(minutes=15)).isoformat()
+    with connect(settings.database_path) as connection:
+        failures = connection.execute(
+            "SELECT COUNT(*) FROM login_attempts WHERE username = ? AND succeeded = 0 AND created_at >= ?",
+            (username, cutoff),
+        ).fetchone()[0]
+        if failures >= 5:
+            raise HTTPException(status_code=429, detail="Too many failed login attempts; try again later")
+        user = connection.execute(
+            "SELECT id, username, password_salt, password_hash FROM admin_users WHERE username = ?",
+            (username,),
+        ).fetchone()
+        valid = user is not None and verify_password(payload.password, user["password_salt"], user["password_hash"])
+        connection.execute(
+            "INSERT INTO login_attempts(username, succeeded, created_at) VALUES (?, ?, ?)",
+            (username, 1 if valid else 0, now.isoformat()),
+        )
+    if not valid:
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+    issue_session(user["id"], settings, request, response, settings.database_path)
+    return {"authenticated": True, "username": user["username"]}
+
+
+@app.post("/api/auth/logout")
+def auth_logout(request: Request, response: Response):
+    revoke_current_session(request, settings.database_path)
+    clear_session_cookie(response)
+    return {"authenticated": False}
+
+
+@app.get("/api/auth/me")
+def auth_me(request: Request):
+    user = current_admin(request, settings.database_path)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    return {"id": user["id"], "username": user["username"]}
+
+
+@app.post("/api/auth/change-password")
+def auth_change_password(payload: AuthChangePasswordRequest, request: Request, response: Response):
+    user = current_admin(request, settings.database_path)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    with connect(settings.database_path) as connection:
+        record = connection.execute(
+            "SELECT password_salt, password_hash FROM admin_users WHERE id = ?",
+            (user["id"],),
+        ).fetchone()
+        if record is None or not verify_password(payload.current_password, record["password_salt"], record["password_hash"]):
+            raise HTTPException(status_code=403, detail="Current password is incorrect")
+        salt, password_hash = hash_password(payload.new_password)
+        now = utc_now()
+        connection.execute(
+            "UPDATE admin_users SET password_salt = ?, password_hash = ?, password_changed_at = ? WHERE id = ?",
+            (salt, password_hash, now, user["id"]),
+        )
+        connection.execute(
+            "UPDATE admin_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL",
+            (now, user["id"]),
+        )
+    issue_session(user["id"], settings, request, response, settings.database_path)
+    return {"authenticated": True, "username": user["username"]}
 
 
 @app.get("/api/health")
