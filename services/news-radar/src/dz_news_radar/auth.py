@@ -89,10 +89,11 @@ def revoke_current_session(request: Request, database_path: Any) -> None:
         )
 
 
-def clear_session_cookie(response: Response) -> None:
+def clear_session_cookie(response: Response, *, secure: bool = False) -> None:
     response.delete_cookie(
         key=SESSION_COOKIE,
         path="/",
         httponly=True,
         samesite="strict",
+        secure=secure,
     )
