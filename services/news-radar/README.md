@@ -1,11 +1,11 @@
 # DZ News Radar — MVP service
 
-First executable backend slice for DZ MEDIA. It supports registering RSS/Atom feeds, fetching them on demand, normalizing entries, storing source/article metadata in SQLite, and avoiding duplicate canonical URLs.
+First executable backend slice for DZ MEDIA. It supports RSS/Atom source management, manual ingestion, metadata-only feed inspection, article search, and SQLite audit history.
 
 ## Requirements
 
 - Python 3.12+
-- Internet access to reach the RSS feeds you explicitly configure
+- Internet access for explicitly configured feeds
 
 ## Local setup (Windows PowerShell)
 
@@ -13,7 +13,7 @@ From this directory:
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\\.venv\\Scripts\\Activate.ps1
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
 Copy-Item .env.example .env
@@ -30,12 +30,36 @@ Run tests:
 pytest
 ```
 
-## First use
+## Safe feed inspection (metadata only)
 
-1. Open `/docs`.
-2. Use `POST /api/sources` to register an RSS/Atom feed you are allowed to access.
-3. Use `POST /api/ingestion/run` to fetch enabled feeds.
-4. Use `GET /api/articles` to inspect stored articles.
+Use `POST /api/sources/check` with a candidate URL:
+
+```json
+{
+  "url": "https://www.tsa-algerie.com/feed/"
+}
+```
+
+The checker:
+- Sends HTTP GET only, with a descriptive User-Agent and a bounded timeout.
+- Follows redirects manually, with a maximum of 3; every redirect target is revalidated.
+- Only permits the current candidate publisher hosts: TSA Algérie, Ennahar Online, and FeedBurner. This allowlist is intentionally restrictive.
+- Rejects credentials, unusual ports, unapproved hosts, non-200 responses, HTML, malformed XML, and unrecognized XML roots.
+- Accepts a valid RSS/Atom XML document even if its Content-Type is missing or non-standard, and reports that mismatch.
+- Returns channel metadata, item count, and latest publication timestamp. It does not return or store article titles, summaries, or full article text.
+- Stores only the inspection metadata, result, timestamp, and failure reason in `feed_checks`; it does not create a source or article.
+
+Inspect audit history with `GET /api/feed-checks?limit=20`.
+
+This endpoint is a manual candidate-inspection tool, not an authorization decision. A successful XML check does not mean the publisher permits automated retrieval or republication. Review publisher terms, robots/access policy, copyright, and request limits separately. Do not bypass login, paywalls, bot restrictions, or rate limits.
+
+## Registering and collecting a permitted source
+
+1. Inspect a candidate with `POST /api/sources/check`.
+2. Review publisher terms and obtain permission where required.
+3. Only then register it with `POST /api/sources`.
+4. Trigger collection manually with `POST /api/ingestion/run`.
+5. Inspect stored metadata with `GET /api/articles`.
 
 Example source body:
 
@@ -65,16 +89,15 @@ The response remains a JSON array for backward compatibility. Pagination metadat
 - `X-Page-Limit`: requested page size.
 - `X-Page-Offset`: requested offset.
 
-Example:
-`GET /api/articles?category=politics&language=ar&date_from=2026-12-01&sort=newest&limit=20&offset=0`
-
 Invalid sort values, invalid date ranges, and out-of-range pagination values return HTTP 422.
 
 ## Current limitations and safety
 
 - This is a local-development MVP, not a public production service.
 - There is no authentication yet. Keep it bound to localhost; do not expose it to the public internet.
+- Feed inspection is manual and restricted to an explicit hostname allowlist. It does not add or ingest a source.
+- The response-size cap is checked before XML parsing; the current HTTP client still buffers the HTTP response before that check.
 - Ingestion is manually triggered; automatic scheduling and cloud workers are not implemented yet.
 - Only add feeds whose terms and access rules permit automated retrieval. The service does not bypass logins, paywalls, bot controls, or rate limits.
-- Feed content is untrusted input. It is stored as source metadata and is not automatically published.
+- Feed content is untrusted input and is never automatically published.
 - No AI-generated summaries, event clustering, website publishing, social publishing, or desktop packaging exist yet.
