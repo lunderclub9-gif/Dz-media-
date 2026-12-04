@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 import json
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -11,11 +11,12 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
+from .ai_assistant import AIProviderError, generate_json
 from .database import connect, initialize_database
 from .ingestion import run_ingestion
 from .normalization import utc_now
 from .feed_checker import check_feed
-from .schemas import ArticleCategoryUpdate, ArticleRead, CategoryCreate, CategoryUpdate, DraftCreate, DraftReviewCreate, DraftSourceCreate, DraftUpdate, EventArticleCreate, EventCreate, EventUpdate, FeedCheckRequest, IngestionResult, PublishDraftRequest, SourceCreate, SourceRead, SourceUpdate
+from .schemas import AIDraftRequest, AISummarizeRequest, ArticleCategoryUpdate, ArticleRead, CategoryCreate, CategoryUpdate, DraftCreate, DraftReviewCreate, DraftSourceCreate, DraftUpdate, EventArticleCreate, EventCreate, EventUpdate, FeedCheckRequest, IngestionResult, PublishDraftRequest, SourceCreate, SourceRead, SourceUpdate
 
 
 settings = get_settings()
@@ -186,6 +187,204 @@ def _draft_detail(connection, draft_id: int):
         "sources": [dict(row) for row in sources],
         "reviews": [dict(row) for row in reviews],
         "revisions": [dict(row) for row in revisions],
+    }
+
+
+def _ai_status_payload():
+    configured = bool(settings.gemini_api_key)
+    consent = bool(settings.ai_free_tier_data_consent)
+    enabled = bool(settings.ai_enabled and configured and consent)
+    return {
+        "provider": "Gemini Developer API",
+        "model": settings.gemini_model,
+        "enabled": enabled,
+        "configured": configured,
+        "feature_switch": settings.ai_enabled,
+        "free_tier_data_consent": consent,
+        "daily_limit": settings.ai_daily_limit,
+        "privacy_notice": (
+            "Free-tier prompts may be used by Google to improve products. "
+            "Only public feed titles and summaries are sent; unpublished draft text is never sent."
+        ),
+    }
+
+
+def _ai_articles(article_ids: list[int]):
+    if len(set(article_ids)) != len(article_ids):
+        raise HTTPException(status_code=422, detail="Duplicate article IDs are not allowed")
+    placeholders = ",".join("?" for _ in article_ids)
+    with connect(settings.database_path) as connection:
+        rows = connection.execute(
+            f"""
+            SELECT articles.id, articles.title, articles.summary, articles.published_at,
+                   articles.discovered_at, articles.canonical_url, sources.name AS source_name
+            FROM articles JOIN sources ON sources.id = articles.source_id
+            WHERE articles.id IN ({placeholders})
+            """,
+            article_ids,
+        ).fetchall()
+    by_id = {row["id"]: dict(row) for row in rows}
+    missing = [article_id for article_id in article_ids if article_id not in by_id]
+    if missing:
+        raise HTTPException(status_code=404, detail="Article not found: " + ", ".join(map(str, missing)))
+    return [by_id[article_id] for article_id in article_ids]
+
+
+def _ai_prompt_sources(articles: list[dict]) -> tuple[str, list[dict], int]:
+    sources = []
+    chunks = []
+    for article in articles:
+        summary = (article["summary"] or "")[:2000]
+        source = {
+            "id": article["id"],
+            "source_name": article["source_name"],
+            "title": article["title"][:500],
+            "summary": summary,
+            "published_at": article["published_at"] or article["discovered_at"],
+            "url": article["canonical_url"],
+        }
+        sources.append(source)
+        chunks.append(
+            "SOURCE_ID: {id}\nSOURCE: {source_name}\nTITLE: {title}\nDATE: {published_at}\n"
+            "SUMMARY_EXCERPT: {summary}\nURL: {url}".format(**source)
+        )
+    text = "\n\n---\n\n".join(chunks)
+    if len(text) > 12000:
+        raise HTTPException(status_code=413, detail="Selected source metadata exceeds the 12,000 character limit")
+    return text, sources, len(text)
+
+
+def _check_ai_daily_limit():
+    today = datetime.now(UTC).date().isoformat()
+    with connect(settings.database_path) as connection:
+        count = connection.execute(
+            "SELECT COUNT(*) FROM ai_runs WHERE created_at >= ?",
+            (today + "T00:00:00",),
+        ).fetchone()[0]
+    if count >= settings.ai_daily_limit:
+        raise HTTPException(status_code=429, detail="Local daily AI request limit reached")
+
+
+def _record_ai_run(task: str, status: str, http_status: int | None, article_count: int,
+                   input_chars: int, output_chars: int, error_code: str | None = None):
+    with connect(settings.database_path) as connection:
+        connection.execute(
+            """
+            INSERT INTO ai_runs(task, model, status, http_status, article_count, input_chars,
+                                output_chars, error_code, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (task, settings.gemini_model, status, http_status, article_count,
+             input_chars, output_chars, error_code, utc_now()),
+        )
+
+
+def _validate_ai_citations(result: dict, field: str, allowed_ids: set[int]):
+    values = result.get(field)
+    if not isinstance(values, list) or len(values) > 12:
+        raise AIProviderError(502, "invalid_citation_list")
+    for item in values:
+        if not isinstance(item, dict) or not isinstance(item.get("text"), str):
+            raise AIProviderError(502, "invalid_citation_item")
+        source_ids = item.get("source_ids")
+        if not isinstance(source_ids, list) or not source_ids:
+            raise AIProviderError(502, "missing_source_citations")
+        if any(not isinstance(value, int) or value not in allowed_ids for value in source_ids):
+            raise AIProviderError(502, "unknown_source_citation")
+
+
+@app.get("/api/ai/status")
+def ai_status():
+    return _ai_status_payload()
+
+
+@app.get("/api/ai/runs")
+def list_ai_runs(limit: int = Query(default=20, ge=1, le=100)):
+    with connect(settings.database_path) as connection:
+        rows = connection.execute(
+            "SELECT id, task, model, status, http_status, article_count, input_chars, output_chars, error_code, created_at "
+            "FROM ai_runs ORDER BY id DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+@app.post("/api/ai/summarize")
+def ai_summarize(payload: AISummarizeRequest):
+    if not _ai_status_payload()["enabled"]:
+        if not settings.ai_enabled:
+            raise HTTPException(status_code=503, detail="AI assistance is disabled in configuration")
+        if not settings.gemini_api_key:
+            raise HTTPException(status_code=503, detail="Gemini API key is not configured")
+        raise HTTPException(status_code=403, detail="Explicit free-tier data-use consent is required")
+    _check_ai_daily_limit()
+    articles = _ai_articles(payload.article_ids)
+    source_text, sources, input_chars = _ai_prompt_sources(articles)
+    prompt = (
+        "Write a concise, careful summary in language code " + payload.language + ".\n"
+        "Return JSON with exactly these keys: summary (string), "
+        "key_points (array of {text, source_ids}), uncertainties (array of strings). "
+        "Each key point must cite one or more SOURCE_ID values exactly as supplied. "
+        "Do not add facts that are absent from the supplied summaries.\n\n"
+        + source_text
+    )
+    try:
+        result = generate_json(prompt, settings)
+        if not isinstance(result.get("summary"), str) or not result["summary"].strip():
+            raise AIProviderError(502, "missing_summary")
+        if not isinstance(result.get("uncertainties"), list) or len(result["uncertainties"]) > 12:
+            raise AIProviderError(502, "invalid_uncertainties")
+        _validate_ai_citations(result, "key_points", set(payload.article_ids))
+        output_chars = len(json.dumps(result, ensure_ascii=False))
+        _record_ai_run("summarize", "success", 200, len(articles), input_chars, output_chars)
+    except AIProviderError as exc:
+        _record_ai_run("summarize", "error", exc.http_status, len(articles), input_chars, 0, exc.code)
+        raise HTTPException(status_code=exc.http_status, detail=exc.code) from exc
+    return {"suggestion": result, "sources": sources, "saved": False}
+
+
+@app.post("/api/ai/draft")
+def ai_draft(payload: AIDraftRequest):
+    if not _ai_status_payload()["enabled"]:
+        if not settings.ai_enabled:
+            raise HTTPException(status_code=503, detail="AI assistance is disabled in configuration")
+        if not settings.gemini_api_key:
+            raise HTTPException(status_code=503, detail="Gemini API key is not configured")
+        raise HTTPException(status_code=403, detail="Explicit free-tier data-use consent is required")
+    _check_ai_daily_limit()
+    articles = _ai_articles(payload.article_ids)
+    source_text, sources, input_chars = _ai_prompt_sources(articles)
+    prompt = (
+        "Prepare a draft suggestion in language code " + payload.language + ". "
+        "Content type: " + payload.content_type + ". "
+        "Editor instruction: " + (payload.instruction.strip() or "Write a neutral, concise, source-grounded draft.") + ".\n"
+        "Return JSON with exactly these keys: title (string), excerpt (string), body (string), "
+        "claims (array of {text, source_ids}), uncertainties (array of strings). "
+        "Every factual claim must cite supplied SOURCE_ID values. Do not invent missing details. "
+        "Do not copy the source summaries verbatim. This is a suggestion only, not a publishable or approved article.\n\n"
+        + source_text
+    )
+    try:
+        result = generate_json(prompt, settings)
+        for field in ("title", "excerpt", "body"):
+            if not isinstance(result.get(field), str) or not result[field].strip():
+                raise AIProviderError(502, "missing_" + field)
+        if len(result["body"]) > 12000:
+            raise AIProviderError(502, "draft_output_too_long")
+        if not isinstance(result.get("uncertainties"), list) or len(result["uncertainties"]) > 12:
+            raise AIProviderError(502, "invalid_uncertainties")
+        _validate_ai_citations(result, "claims", set(payload.article_ids))
+        output_chars = len(json.dumps(result, ensure_ascii=False))
+        _record_ai_run("draft", "success", 200, len(articles), input_chars, output_chars)
+    except AIProviderError as exc:
+        _record_ai_run("draft", "error", exc.http_status, len(articles), input_chars, 0, exc.code)
+        raise HTTPException(status_code=exc.http_status, detail=exc.code) from exc
+    return {
+        "suggestion": result,
+        "sources": sources,
+        "content_type": payload.content_type,
+        "language": payload.language,
+        "saved": False,
     }
 
 
