@@ -7,7 +7,7 @@
 - Stable baseline: main
 - Current development branch: feature/news-radar-mvp
 - Draft Pull Request: https://github.com/lunderclub9-gif/Dz-media-/pull/1
-- آخر تحقق: GitHub Actions run **47394366569**، SUCCESS، 33 passed على Ubuntu 26.04 / Python 3.12.16.
+- آخر تحقق للدفعة السادسة: GitHub Actions run **47394885028**، SUCCESS على Ubuntu وWindows، 41 passed لكل نظام.
 - لا توجد نتيجة فحص حي للمصادر ولا تشغيل على جهاز Windows الخاص بالمستخدم حتى الآن.
 - لا تدمج إلى main دون مراجعة صريحة.
 - لا تحذف أو تعِد كتابة وثائق موجودة بلا سبب.
@@ -62,7 +62,7 @@
 - articles.category_id اختياري مع ترقية SQLite دون حذف البيانات.
 - الفلترة حسب category slug وإرجاع category_name/category_slug.
 - لا يوجد تصنيف آلي؛ المراجعة اليدوية مطلوبة.
-- Linux CI للدفعة السادسة: 41 passed، Windows قيد التحقق، ويلزم تأكيد CI على آخر commit.
+- GitHub Actions run **47394885028** على أحدث commit برمجي: Ubuntu وWindows نجحا، **41 passed لكل نظام**، وتحذير واحد.
 
 ## الخطوات التالية بالترتيب
 1. توسيع CI ليشمل Windows runner والتحقق من التوافق.
