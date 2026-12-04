@@ -67,9 +67,13 @@ def test_initialize_database_upgrades_legacy_articles_without_losing_rows(tmp_pa
 
     with connect(db) as connection:
         columns = {row["name"] for row in connection.execute("PRAGMA table_info(articles)")}
+        source_columns = {row["name"] for row in connection.execute("PRAGMA table_info(sources)")}
+        source = connection.execute("SELECT reuse_policy FROM sources WHERE id = 1").fetchone()
         article = connection.execute("SELECT title FROM articles WHERE id = 1").fetchone()
         category_count = connection.execute("SELECT COUNT(*) FROM categories").fetchone()[0]
 
     assert "category_id" in columns
+    assert {"reuse_policy", "terms_url", "permission_note", "permission_reference", "permission_verified_at"} <= source_columns
+    assert source["reuse_policy"] == "unknown"
     assert article["title"] == "Legacy article"
     assert category_count == 12
