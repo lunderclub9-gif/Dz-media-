@@ -1,0 +1,161 @@
+# DZ MEDIA — نموذج البيانات الأولي
+
+هذا نموذج منطقي مبدئي. لا تُنشأ migrations قبل مراجعة العلاقات والقيود والاحتياجات الفعلية للمرحلة الأولى.
+
+## الكيانات
+
+### sources
+- id
+- name
+- homepage_url
+- language
+- country
+- source_type
+- active
+- editorial_notes
+- created_at / updated_at
+
+### source_feeds
+- id
+- source_id
+- feed_url
+- feed_type
+- polling_interval
+- last_checked_at
+- last_success_at
+- last_error
+- active
+
+### articles
+يمثل مادة المصدر المكتشفة، وليس المقال الذي ستنشره المنصة.
+- id
+- source_id
+- external_id
+- canonical_url
+- title
+- excerpt
+- published_at
+- discovered_at
+- language
+- content_hash
+- raw_metadata_json
+- status
+
+قيود مهمة:
+- unique على canonical_url عند توفره.
+- unique مركب مناسب لـ source_id + external_id عند توفر external_id.
+- لا تعتمد إزالة التكرار على العنوان وحده.
+
+### news_events
+- id
+- title
+- summary
+- first_seen_at
+- last_seen_at
+- status
+
+### event_sources
+- event_id
+- article_id
+- relation_type
+- match_reason
+
+### categories / tags
+- id
+- name
+- slug
+- parent_id اختياري
+
+### entities
+- id
+- entity_type
+- canonical_name
+- alternate_names_json
+
+### article_entities
+- article_id
+- entity_id
+- mention_context
+
+### editorial_drafts
+- id
+- event_id اختياري
+- title
+- body
+- content_type
+- language
+- status
+- created_at / updated_at
+
+### draft_sources
+- draft_id
+- article_id
+- usage_note
+
+### editorial_reviews
+- id
+- draft_id
+- reviewer_id
+- decision
+- notes
+- reviewed_at
+
+### published_posts
+- id
+- draft_id
+- website_post_id
+- canonical_url
+- published_at
+- publication_status
+
+### publication_logs
+- id
+- target
+- content_id
+- action
+- status
+- error_message
+- created_at
+
+### media_assets
+- id
+- file_path_or_url
+- source_url
+- license
+- attribution
+- media_type
+- created_at
+
+### jobs
+- id
+- job_type
+- status
+- started_at
+- finished_at
+- checkpoint_json
+- error_message
+
+### audit_logs
+- id
+- actor_id
+- action
+- target_type
+- target_id
+- details_json
+- created_at
+
+### users / roles / permissions
+تُستخدم لإدارة الوصول، حتى لو بدأت النسخة الأولى بمسؤول واحد.
+
+### backup_records / monitoring_events
+لتوثيق النسخ الاحتياطية وحالة الخدمات والأعطال.
+
+## مبادئ البيانات
+
+1. فصل مادة المصدر عن المسودة التحريرية والمقال المنشور.
+2. حفظ مصدر كل معلومة وروابطها.
+3. عدم الكتابة فوق بيانات المصدر الأصلية عند تحديث المسودة.
+4. حفظ تاريخ التعديلات.
+5. استخدام UTC للتخزين وتحويل الوقت للواجهة حسب المنطقة.
+6. عدم تخزين أسرار الحسابات أو مفاتيح API كنص صريح.
+7. تصميم حذف/أرشفة يحافظ على سجل التدقيق.
