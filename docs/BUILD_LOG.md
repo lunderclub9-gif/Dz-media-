@@ -323,3 +323,10 @@
 ### القيود
 - SEO ديناميكي أساسي؛ لا توجد صور Open Graph أو صفحات مؤلفين أو بيانات Schema.org بعد.
 - RSS يعرض المقتطف التحريري القصير فقط؛ لا يعيد نشر نص المقال كاملاً.
+
+
+### تصحيح التحقق — الدفعة الثامنة عشرة
+- GitHub Actions run **47412356211** على commit `24b8c1d425024b873723907eacc77a23c24d058d`: Ubuntu SUCCESS وWindows SUCCESS.
+- **90 passed, 1 warning** على كل نظام؛ وفحوص JavaScript للوحة التحكم والموقع العام نجحت.
+- فشل التشغيل الأول على Ubuntu بسبب توقع بروتوكول HTTPS في عنوان Sitemap داخل TestClient، بينما TestClient يستخدم HTTP؛ تم تصحيح الاختبار إلى `http://testserver`، ثم نجح التشغيل التالي على النظامين.
+- Desktop Windows workflow run **47412356284** يعيد بناء المثبّت لهذه الدفعة؛ لا تسجل نجاحه حتى اكتمال NSIS ورفع artifact.
