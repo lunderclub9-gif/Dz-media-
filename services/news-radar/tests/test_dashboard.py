@@ -19,7 +19,7 @@ def test_dashboard_and_static_assets_are_served(tmp_path, monkeypatch):
         styles = client.get("/assets/styles.css")
 
     assert home.status_code == 200
-    assert home.url.path == "/dashboard"
+    assert home.url.path == "/site"
     assert dashboard.status_code == 200
     assert 'lang="ar" dir="rtl"' in dashboard.text
     assert "مركز إدارة الأخبار" in dashboard.text
