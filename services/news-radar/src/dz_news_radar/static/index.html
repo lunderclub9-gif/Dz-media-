@@ -172,13 +172,17 @@
         </article>
       </section>
       <section class="view-panel" data-panel="sources">
-        <div class="section-intro"><h2>إدارة المصادر</h2><p>إضافة مصادر RSS المسموح بالوصول إليها، وتعطيلها أو تفعيلها يدوياً.</p></div>
+        <div class="section-intro"><h2>إدارة المصادر</h2><p>إضافة مصادر RSS، وتوثيق شروط استخدامها. المصادر غير المتحقق منها لا يجمع النظام أخبارها.</p></div>
         <article class="surface form-surface"><div class="surface-heading"><div><h3>إضافة مصدر جديد</h3><p>لا تضف مصدراً قبل مراجعة شروط الناشر وحقوق الاستخدام.</p></div></div>
           <form id="source-form" class="form-grid">
             <label class="field">اسم المصدر<input name="name" required minlength="2" maxlength="160" placeholder="مثال: جريدة..."></label>
             <label class="field field-grow">رابط RSS/Atom<input name="feed_url" type="url" required placeholder="https://example.com/feed/"></label>
             <label class="field">اللغة<select name="language"><option value="ar">العربية</option><option value="fr">الفرنسية</option><option value="en">الإنجليزية</option><option value="unknown">غير محددة</option></select></label>
             <label class="field">تصنيف المصدر<input name="category" value="general" minlength="2" maxlength="80"></label>
+            <label class="field">سياسة الاستخدام<select name="reuse_policy"><option value="unknown">غير متحقق — لا جمع</option><option value="link_only">رابط وبيانات أساسية فقط</option><option value="summary_only">ملخصات قصيرة مسموحة</option><option value="licensed">ترخيص / موافقة مكتوبة</option></select></label>
+            <label class="field field-grow">رابط شروط الناشر<input name="terms_url" type="url" placeholder="https://publisher.example/terms"></label>
+            <label class="field field-grow">ملاحظة التحقق (10 أحرف على الأقل عند الموافقة)<input name="permission_note" maxlength="1000" placeholder="ما الذي تسمح به الشروط؟"></label>
+            <label class="field field-grow">مرجع الموافقة (اختياري)<input name="permission_reference" maxlength="500" placeholder="رقم بريد أو مستند موافقة"></label>
             <div class="form-actions"><button class="button button-primary" type="submit">حفظ المصدر</button></div>
           </form>
         </article>
