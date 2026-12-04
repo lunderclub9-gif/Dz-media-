@@ -84,6 +84,20 @@ CREATE INDEX IF NOT EXISTS idx_editorial_drafts_status ON editorial_drafts(statu
 CREATE INDEX IF NOT EXISTS idx_draft_sources_article_id ON draft_sources(article_id);
 CREATE INDEX IF NOT EXISTS idx_editorial_reviews_draft_id ON editorial_reviews(draft_id);
 
+CREATE TABLE IF NOT EXISTS editorial_draft_revisions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    draft_id INTEGER NOT NULL REFERENCES editorial_drafts(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    content_type TEXT NOT NULL,
+    language TEXT NOT NULL,
+    status TEXT NOT NULL,
+    saved_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_editorial_revisions_draft_id
+    ON editorial_draft_revisions(draft_id, id DESC);
+
 CREATE TABLE IF NOT EXISTS news_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT NOT NULL,
