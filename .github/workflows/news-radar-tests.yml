@@ -38,5 +38,9 @@ jobs:
           pip install -e ".[dev]"
       - name: Check dashboard JavaScript syntax
         run: node --check src/dz_news_radar/static/app.js
+      - name: Check public site JavaScript syntax
+        run: |
+          node --check src/dz_news_radar/public/site.js
+          node --check src/dz_news_radar/public/article.js
       - name: Run tests
         run: pytest -q
