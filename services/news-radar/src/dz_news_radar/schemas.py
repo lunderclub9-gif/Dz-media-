@@ -200,3 +200,16 @@ class AuthChangePasswordRequest(BaseModel):
 
 class BackupRestoreRequest(BaseModel):
     confirmation: Literal["RESTORE"]
+
+
+class EventSuggestionAcceptRequest(BaseModel):
+    title: str = Field(min_length=5, max_length=240)
+    article_ids: list[Annotated[int, Field(ge=1)]] = Field(min_length=2, max_length=20)
+    summary: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("article_ids")
+    @classmethod
+    def unique_article_ids(cls, value):
+        if len(set(value)) != len(value):
+            raise ValueError("article_ids must be unique")
+        return value
