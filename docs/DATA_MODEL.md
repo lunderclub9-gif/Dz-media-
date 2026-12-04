@@ -141,6 +141,18 @@
 - published_at
 - created_at / updated_at
 
+### ai_runs
+- id
+- task
+- model
+- status / http_status
+- article_count
+- input_chars / output_chars
+- error_code
+- created_at
+
+لا تُحفظ نصوص prompts أو model outputs في سجل الاستخدام.
+
 ### publication_logs
 - id
 - published_post_id
