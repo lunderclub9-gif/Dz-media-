@@ -203,16 +203,18 @@ Publication copies the approved draft into an immutable public snapshot. The pub
 
 ## Event workspace (human-curated)
 
-Events separate one developing story from the individual articles that cover it. The first version is deliberately manual; it never groups similar headlines automatically.
+Events separate one developing story from the individual articles that cover it. Assignment and confirmation remain manual, but the dashboard can now suggest possible groups using title similarity.
 
 - `GET /api/events`: list events with article counts and editor-marked independent-source counts.
+- `GET /api/events/suggestions`: heuristic suggestions from unassigned article titles, distinct sources, and a configurable date window.
+- `POST /api/events/accept-suggestion`: create an event from an editor-accepted group; every linked article starts as `context` until the editor classifies it.
 - `POST /api/events`: create an event.
 - `GET /api/events/{id}`: show the event and its linked articles in chronological order.
 - `PATCH /api/events/{id}`: edit the title, summary, or status (`open`, `monitoring`, `closed`).
 - `POST /api/events/{id}/articles`: attach an article and classify its relation as `independent`, `syndicated`, `official_statement`, or `context`.
 - `DELETE /api/events/{id}/articles/{article_id}`: detach an article without deleting the article or event.
 
-The independent-source count is editorial metadata, not an automated truth or credibility score. A source counts only when the editor marks one of its linked articles as an independent report; repeated articles from that same source count once. The dashboard includes an event workspace for creating events, linking articles, reviewing the evidence list, and updating event status.
+The suggestion algorithm compares title tokens only (Arabic/French/English stopword filtering, shared-token threshold, and a 72-hour default window); it does not use article bodies or AI. It is a discovery aid and can produce false positives or miss paraphrases. The editor must inspect every item and confirm the event. The independent-source count is editorial metadata, not an automated truth or credibility score. A source counts only when the editor marks one of its linked articles as an independent report; repeated articles from that same source count once. The dashboard includes an event workspace for creating events, linking articles, reviewing the evidence list, and updating event status.
 
 ## Editorial categories (manual and editable)
 
