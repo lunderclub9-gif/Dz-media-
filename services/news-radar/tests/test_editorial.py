@@ -21,7 +21,7 @@ def client(tmp_path, monkeypatch):
     with TestClient(main.app) as test_client:
         with connect(db) as connection:
             cursor = connection.execute(
-                "INSERT INTO sources(name, feed_url, language, category, created_at) VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO sources(name, feed_url, language, category, created_at, reuse_policy, terms_url, permission_note) VALUES (?, ?, ?, ?, ?, 'link_only', 'https://source.test/terms', 'Test fixture allows link-only attribution')",
                 ("Editorial source", "https://editorial.test/feed.xml", "ar", "general", utc_now()),
             )
             connection.execute(
