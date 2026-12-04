@@ -16,6 +16,9 @@ dependencies = [
   "python-dotenv>=1.0,<2",
 ]
 
+[project.scripts]
+dz-news-radar-reset-password = "dz_news_radar.cli:reset_admin_password"
+
 [project.optional-dependencies]
 dev = ["pytest>=8,<9", "pytest-cov>=5,<7"]
 
