@@ -259,3 +259,19 @@
 
 ### التحقق
 - GitHub Actions run **47400695265**: Ubuntu وWindows SUCCESS، **79 passed, 1 warning** لكل نظام (Ubuntu 3.65s، Windows 17.49s)، وفحوص JavaScript نجحت.
+
+
+## الدفعة الخامسة عشرة — جدولة جمع الأخبار اختيارياً
+### ما أضيف
+- إعداد AUTO_INGEST_ENABLED متوقف افتراضياً.
+- إعداد AUTO_INGEST_INTERVAL_MINUTES بين 15 و1440 دقيقة، والافتراضي 60.
+- scheduler.py يشغّل run_ingestion داخل asyncio.to_thread من FastAPI lifespan.
+- إيقاف المهمة بشكل منظم عند إغلاق الخدمة.
+- GET /api/scheduler/status يعرض الحالة والفاصل وعدد المصادر المؤهلة وآخر تشغيل.
+- لوحة التحكم تعرض حالة الجدولة وعدد المصادر المؤهلة.
+- الجمع المجدول يحترم بوابة reuse_policy ولا يجلب unknown.
+- توثيق ضرورة تشغيل Uvicorn بعامل واحد عند تفعيل الجدولة لتجنب حلقات مكررة.
+
+### التحقق
+- GitHub Actions run **47401319779**: قيد التشغيل وقت التوثيق؛ لا تُعلن النتيجة قبل إكمال Ubuntu وWindows.
+- اختبارات الجدولة تستخدم mocks ولا تتصل بمصادر حقيقية.
