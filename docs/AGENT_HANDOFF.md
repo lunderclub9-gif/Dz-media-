@@ -33,6 +33,16 @@
 8. docs/SOURCE_REGISTRY.md
 9. services/news-radar/README.md
 
+## Source Permission Gate
+- sources.reuse_policy: unknown / link_only / summary_only / licensed.
+- New sources default unknown and ingestion skips them.
+- Promotion requires permission_note (10+ chars) and terms_url or permission_reference.
+- source_permission_history stores each policy/basis change.
+- link_only collects title/date/link only; RSS description is not stored.
+- summary_only/licensed can store RSS summary; AI may only use those summaries.
+- POST /api/sources/check is a technical check only, not legal permission.
+- No actual publisher is approved yet; candidate sources remain unverified.
+
 ## الحالة التقنية
 خدمة FastAPI + SQLite في services/news-radar.
 
@@ -49,7 +59,7 @@
 - نطاق التبعيات: FastAPI >=0.115,<0.120 وHTTPX >=0.27,<0.29.
 
 ## القيود والمخاطر
-- لا توجد مصادر معتمدة بعد.
+- لا توجد مصادر حقيقية معتمدة بعد؛ سياسة reuse_policy default unknown تمنع جمعها حتى يسجل أساس الإذن.
 - allowlist الحالية مخصصة للمضيفين المرشحين فقط؛ لا توسعها بلا مراجعة أمنية.
 - فحص XML لا يعني موافقة الناشر على الجمع أو إعادة الاستخدام.
 - الفاحص يقرأ الاستجابة عبر streaming ويوقفها عند 2 MiB؛ لا يزال تشغيله محصوراً بالمضيفين المدرجين.
