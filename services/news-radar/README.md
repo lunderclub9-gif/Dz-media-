@@ -21,6 +21,7 @@ uvicorn dz_news_radar.main:app --reload
 ```
 
 Open:
+- Arabic RTL control center: http://127.0.0.1:8000/dashboard
 - API health: http://127.0.0.1:8000/api/health
 - Interactive API docs: http://127.0.0.1:8000/docs
 
@@ -29,6 +30,17 @@ Run tests:
 ```powershell
 pytest
 ```
+
+## Arabic RTL control center
+
+Open `/dashboard` for the lightweight browser interface. It includes:
+- Overview cards and recent ingestion runs.
+- Article list with search, category/language filters, pagination, and manual category assignment.
+- Source registration and enable/disable controls.
+- Arabic category creation, rename, and archive/reactivate controls.
+- Manual feed inspection and check history.
+
+The interface is plain HTML/CSS/JavaScript with no frontend package installation or external JavaScript framework. Static assets are included in the Python package. The dashboard is intended for localhost use only; there is no authentication yet.
 
 ## Safe feed inspection (metadata only)
 
