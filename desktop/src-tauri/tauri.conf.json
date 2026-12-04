@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "DZ MEDIA",
+  "version": "0.1.0",
+  "identifier": "dz.media.desktop",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "externalBin": ["binaries/dz-news-radar-server"],
+    "category": "Productivity",
+    "shortDescription": "منصة إعلامية جزائرية محلية",
+    "longDescription": "واجهة Windows محلية لإدارة الأخبار والتحرير والنشر في DZ MEDIA."
+  }
+}
