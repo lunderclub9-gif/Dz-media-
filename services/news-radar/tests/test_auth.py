@@ -118,3 +118,23 @@ def test_docs_and_admin_api_are_protected_when_auth_is_required(auth_client):
     assert auth_client.get("/docs").status_code == 401
     assert auth_client.get("/openapi.json").status_code == 401
     assert auth_client.get("/api/public/articles").status_code == 200
+
+
+def test_local_password_reset_command_revokes_existing_sessions(auth_client, monkeypatch):
+    import sys
+    import dz_news_radar.cli as cli
+    import dz_news_radar.main as main
+
+    setup_admin(auth_client)
+    monkeypatch.setattr(cli, "get_settings", lambda: main.settings)
+    passwords = iter(["a-reset-strong-password", "a-reset-strong-password"])
+    monkeypatch.setattr(cli, "getpass", lambda prompt: next(passwords))
+    monkeypatch.setattr(sys, "argv", ["dz-news-radar-reset-password", "--username", "admin"])
+
+    assert cli.reset_admin_password() == 0
+    assert auth_client.get("/api/categories").status_code == 401
+    login = auth_client.post(
+        "/api/auth/login",
+        json={"username": "admin", "password": "a-reset-strong-password"},
+    )
+    assert login.status_code == 200
