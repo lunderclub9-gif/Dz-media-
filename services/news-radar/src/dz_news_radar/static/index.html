@@ -32,9 +32,16 @@
     <main class="main-area">
       <header class="topbar">
         <div><p class="eyebrow">DZ MEDIA / NEWS RADAR</p><h1 id="page-title">لوحة التحكم</h1></div>
-        <div class="top-actions"><span class="connection-pill"><i></i><span id="connection-label">جارٍ الاتصال...</span></span><button class="button button-quiet" id="refresh-all" type="button">تحديث البيانات ↻</button></div>
+        <div class="top-actions"><span class="connection-pill"><i></i><span id="connection-label">جارٍ الاتصال...</span></span><button class="button button-quiet" id="change-password-toggle" type="button" hidden>تغيير كلمة المرور</button><button class="button button-quiet" id="logout-button" type="button" hidden>خروج</button><button class="button button-quiet" id="refresh-all" type="button">تحديث البيانات ↻</button></div>
       </header>
       <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <div id="password-panel" class="password-panel" hidden>
+        <form id="change-password-form" class="form-grid">
+          <label class="field">كلمة المرور الحالية<input name="current_password" type="password" required autocomplete="current-password"></label>
+          <label class="field">كلمة المرور الجديدة<input name="new_password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+          <button class="button button-primary" type="submit">تحديث كلمة المرور</button>
+        </form>
+      </div>
       <section class="view-panel active" data-panel="dashboard">
         <div class="welcome-row"><div><h2>نظرة عامة</h2><p>متابعة محرك جمع الأخبار وحالة المصادر والتصنيف.</p></div><button class="button button-primary" id="run-ingestion" type="button">تشغيل جمع الأخبار</button></div>
         <div class="stat-grid">
@@ -187,6 +194,20 @@
       </section>
       <footer class="page-footer"><span>DZ MEDIA — News Radar MVP</span><span>نسخة محلية تجريبية · لا نشر تلقائي</span></footer>
     </main>
+  </div>
+  <div id="auth-overlay" class="auth-overlay" hidden>
+    <div class="auth-card">
+      <div class="brand-mark auth-mark">DZ</div>
+      <p class="eyebrow">DZ MEDIA / ADMIN ACCESS</p>
+      <h2 id="auth-title">تسجيل الدخول</h2>
+      <p id="auth-message">أدخل بيانات حساب المدير المحلي.</p>
+      <form id="auth-form">
+        <label class="field">اسم المستخدم<input name="username" required minlength="3" maxlength="40" value="admin" autocomplete="username"></label>
+        <label class="field">كلمة المرور<input name="password" type="password" required maxlength="128" autocomplete="current-password"></label>
+        <button class="button button-primary" id="auth-submit" type="submit">دخول</button>
+      </form>
+      <small>حساب مدير محلي واحد · الجلسة تنتهي تلقائياً</small>
+    </div>
   </div>
 </body>
 </html>
