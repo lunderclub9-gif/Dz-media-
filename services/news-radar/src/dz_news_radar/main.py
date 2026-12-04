@@ -158,7 +158,15 @@ def _draft_detail(connection, draft_id: int):
         "SELECT * FROM editorial_reviews WHERE draft_id = ? ORDER BY id DESC",
         (draft_id,),
     ).fetchall()
-    return dict(draft) | {"sources": [dict(row) for row in sources], "reviews": [dict(row) for row in reviews]}
+    revisions = connection.execute(
+        "SELECT * FROM editorial_draft_revisions WHERE draft_id = ? ORDER BY id DESC",
+        (draft_id,),
+    ).fetchall()
+    return dict(draft) | {
+        "sources": [dict(row) for row in sources],
+        "reviews": [dict(row) for row in reviews],
+        "revisions": [dict(row) for row in revisions],
+    }
 
 
 @app.get("/api/drafts")
@@ -241,11 +249,19 @@ def update_draft(draft_id: int, payload: DraftUpdate):
     changes["updated_at"] = utc_now()
     assignments = ", ".join(field + " = ?" for field in changes)
     with connect(settings.database_path) as connection:
-        draft = connection.execute("SELECT status FROM editorial_drafts WHERE id = ?", (draft_id,)).fetchone()
+        draft = connection.execute("SELECT * FROM editorial_drafts WHERE id = ?", (draft_id,)).fetchone()
         if draft is None:
             raise HTTPException(status_code=404, detail="Draft not found")
         if draft["status"] not in {"draft", "needs_changes"}:
             raise HTTPException(status_code=409, detail="Only editable drafts can be changed")
+        connection.execute(
+            """
+            INSERT INTO editorial_draft_revisions
+            (draft_id, title, body, content_type, language, status, saved_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (draft_id, draft["title"], draft["body"], draft["content_type"], draft["language"], draft["status"], utc_now()),
+        )
         connection.execute(
             "UPDATE editorial_drafts SET " + assignments + " WHERE id = ?",
             [*changes.values(), draft_id],
