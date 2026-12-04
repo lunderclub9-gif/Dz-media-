@@ -91,28 +91,38 @@ def check_feed(url: str, *, timeout: float = 8.0, client_factory=None) -> dict[s
         ) as client:
             response = None
             for redirect_count in range(MAX_REDIRECTS + 1):
-                response = client.get(current_url)
-                result["status_code"] = response.status_code
-                result["final_url"] = str(response.url)
-                if response.status_code not in REDIRECT_STATUSES:
-                    break
-                location = response.headers.get("location")
-                if not location:
-                    result["reason"] = "Redirect response has no Location header"
-                    return result
-                if redirect_count >= MAX_REDIRECTS:
-                    result["reason"] = f"Redirect limit exceeded ({MAX_REDIRECTS})"
-                    return result
-                current_url = _validate_candidate_url(urljoin(current_url, location))
+                with client.stream("GET", current_url) as response:
+                    result["status_code"] = response.status_code
+                    result["final_url"] = str(response.url)
+                    if response.status_code in REDIRECT_STATUSES:
+                        location = response.headers.get("location")
+                        if not location:
+                            result["reason"] = "Redirect response has no Location header"
+                            return result
+                        if redirect_count >= MAX_REDIRECTS:
+                            result["reason"] = f"Redirect limit exceeded ({MAX_REDIRECTS})"
+                            return result
+                        current_url = _validate_candidate_url(urljoin(current_url, location))
+                        continue
 
-            assert response is not None
-            result["content_type"] = response.headers.get("content-type", "").split(";", 1)[0].strip().lower() or None
-            if response.status_code != 200:
-                result["reason"] = f"HTTP {response.status_code}"
-                return result
-            body = response.content
-            if len(body) > MAX_RESPONSE_BYTES:
-                result["reason"] = f"Response exceeds {MAX_RESPONSE_BYTES} bytes"
+                    result["content_type"] = response.headers.get("content-type", "").split(";", 1)[0].strip().lower() or None
+                    if response.status_code != 200:
+                        result["reason"] = f"HTTP {response.status_code}"
+                        return result
+                    content_length = response.headers.get("content-length")
+                    if content_length and content_length.isdigit() and int(content_length) > MAX_RESPONSE_BYTES:
+                        result["reason"] = f"Response exceeds {MAX_RESPONSE_BYTES} bytes"
+                        return result
+                    body_buffer = bytearray()
+                    for chunk in response.iter_bytes():
+                        body_buffer.extend(chunk)
+                        if len(body_buffer) > MAX_RESPONSE_BYTES:
+                            result["reason"] = f"Response exceeds {MAX_RESPONSE_BYTES} bytes"
+                            return result
+                    body = bytes(body_buffer)
+                    break
+            else:
+                result["reason"] = f"Redirect limit exceeded ({MAX_REDIRECTS})"
                 return result
 
             try:
