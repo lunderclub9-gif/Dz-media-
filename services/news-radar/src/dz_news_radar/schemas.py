@@ -45,7 +45,7 @@ class CategoryUpdate(BaseModel):
 
 
 class ArticleCategoryUpdate(BaseModel):
-    category_id: int | None = Field(default=None, ge=1)
+    category_id: int | None = Field(default=..., ge=1)
 
 
 class ArticleRead(BaseModel):
