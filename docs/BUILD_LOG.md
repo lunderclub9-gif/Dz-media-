@@ -73,3 +73,32 @@
 
 ## قواعد السجل
 كل دفعة لاحقة تضيف الملفات والسلوك والاختبارات الفعلية والمشاكل المعروفة وأول خطوة تالية. لا تكتب "نجح الاختبار" ما لم توجد نتيجة تشغيل موثقة.
+
+
+## الدفعة السادسة — تصنيف تحريري عربي قابل للتعديل (CI Linux ناجح؛ Windows قيد التحقق)
+### الوظائف
+- إنشاء جدول categories مع 12 تصنيفاً عربياً افتراضياً: السياسة، الاقتصاد، المجتمع، الأمن والقضاء، الصحة، التعليم، البيئة، الثقافة، الرياضة، التكنولوجيا، الولايات والمناطق، الدولي.
+- ترقية قواعد SQLite الحالية بأمان بإضافة category_id اختيارياً إلى articles دون حذف السجلات السابقة.
+- فهرس category_id لتسريع الفلاتر.
+- GET /api/categories مع عدد المقالات، وإمكانية عرض المؤرشف.
+- POST /api/categories لإنشاء تصنيف جديد بslug فريد.
+- PATCH /api/categories/{id} لتعديل الاسم والوصف والslug أو أرشفة التصنيف دون حذف.
+- PATCH /api/articles/{id}/category لإسناد تصنيف أو إزالته.
+- GET /api/articles يعرض category_name وcategory_slug ويدعم التصفية بالـ slug؛ يستعمل تصنيف المصدر القديم كقيمة احتياطية للمقالات غير المصنفة.
+- التصنيف يدوي فقط؛ لا يوجد تخمين آلي أو AI auto-labeling.
+- إضافة اختبارات للـ CRUD، منع التكرار، التصنيف، التصفية، تعطيل التصنيف، التحقق من المدخلات، وترقية قاعدة قديمة دون فقد البيانات.
+
+### التحقق
+- GitHub Actions run **47394838600**: Linux SUCCESS، **41 passed, 1 warning in 0.98s**.
+- Windows runner في التشغيل نفسه انتقل إلى خطوة pytest؛ النتيجة النهائية لم تُسجل بعد.
+- التغيير الأخير لإضافة فهرس category_id والتوثيق حدث بعد تشغيل هذا الـ run؛ يجب أن يعاد CI على أحدث commit قبل إعلان الدفعة كاملة.
+
+### الملفات
+- services/news-radar/src/dz_news_radar/database.py
+- services/news-radar/src/dz_news_radar/schemas.py
+- services/news-radar/src/dz_news_radar/main.py
+- services/news-radar/tests/test_categories.py
+- services/news-radar/tests/test_database.py
+- services/news-radar/README.md
+- docs/DATA_MODEL.md
+
