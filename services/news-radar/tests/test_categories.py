@@ -101,3 +101,22 @@ def test_article_category_can_be_cleared_and_invalid_ids_are_rejected(client):
     assert missing_article.status_code == 404
     assert cleared.status_code == 200
     assert cleared.json()["category_id"] is None
+
+
+def test_article_category_patch_requires_category_id(client):
+    assert client.patch("/api/articles/1/category", json={}).status_code == 422
+
+
+def test_inactive_category_cannot_be_assigned(client):
+    created = client.post(
+        "/api/categories",
+        json={"name": "مؤرشفة", "slug": "archived-topic"},
+    )
+    category_id = created.json()["id"]
+    client.patch(f"/api/categories/{category_id}", json={"is_active": False})
+
+    response = client.patch(
+        "/api/articles/1/category",
+        json={"category_id": category_id},
+    )
+    assert response.status_code == 404
