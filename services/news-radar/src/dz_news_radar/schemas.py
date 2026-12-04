@@ -31,6 +31,23 @@ class SourceRead(BaseModel):
     created_at: str
 
 
+class CategoryCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    slug: str = Field(min_length=2, max_length=80, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    description: str | None = Field(default=None, max_length=500)
+
+
+class CategoryUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=100)
+    slug: str | None = Field(default=None, min_length=2, max_length=80, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    description: str | None = Field(default=None, max_length=500)
+    is_active: bool | None = None
+
+
+class ArticleCategoryUpdate(BaseModel):
+    category_id: int | None = Field(default=None, ge=1)
+
+
 class ArticleRead(BaseModel):
     id: int
     source_id: int
@@ -42,6 +59,8 @@ class ArticleRead(BaseModel):
     discovered_at: str
     language: str
     status: str
+    category_name: str | None = None
+    category_slug: str | None = None
 
 
 class IngestionResult(BaseModel):
