@@ -64,7 +64,7 @@
 - إدارة المصادر والتصنيفات وفحص RSS وسجل الفحوصات.
 - لا تحتاج Node لتشغيل التطبيق؛ Node يستخدم فقط في CI للتحقق من syntax.
 - لا توجد مصادقة؛ localhost فقط.
-- Ubuntu اجتاز node --check وpytest في run 47395493447؛ Windows قيد التحقق.
+- GitHub Actions run **47395493447**: Ubuntu وWindows نجحا؛ node --check و42 اختبار pytest لكل نظام.
 
 ## التصنيف التحريري
 - 12 تصنيفاً عربياً افتراضياً في جدول categories.
