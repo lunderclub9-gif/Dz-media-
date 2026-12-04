@@ -96,7 +96,7 @@ Invalid sort values, invalid date ranges, and out-of-range pagination values ret
 - This is a local-development MVP, not a public production service.
 - There is no authentication yet. Keep it bound to localhost; do not expose it to the public internet.
 - Feed inspection is manual and restricted to an explicit hostname allowlist. It does not add or ingest a source.
-- The response-size cap is checked before XML parsing; the current HTTP client still buffers the HTTP response before that check.
+- The response is read in streaming mode and capped at 2 MiB before XML parsing; Content-Length is checked early when supplied.
 - Ingestion is manually triggered; automatic scheduling and cloud workers are not implemented yet.
 - Only add feeds whose terms and access rules permit automated retrieval. The service does not bypass logins, paywalls, bot controls, or rate limits.
 - Feed content is untrusted input and is never automatically published.
