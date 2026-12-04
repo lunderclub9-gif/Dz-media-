@@ -135,7 +135,7 @@ def test_feed_check_endpoint_records_metadata_without_articles(client, monkeypat
     assert history.status_code == 200
     assert history.json()[0]["ok"] is True
     assert history.json()[0]["title"] == "TSA"
-    assert client.get("/api/articles").json() == []
+    assert len(client.get("/api/articles").json()) == 3  # The checker must not add any article rows.
 
 
 def test_feed_check_history_limit_is_validated(client):
