@@ -141,6 +141,10 @@
 - published_at
 - created_at / updated_at
 
+### Backup files
+- SQLite snapshot files named `dz-media-YYYYMMDD-HHMMSS-xxxxxxxx.sqlite3` stored in a local backups directory.
+- No backup metadata table; the file itself is checked with `PRAGMA integrity_check`.
+
 ### ai_runs
 - id
 - task
