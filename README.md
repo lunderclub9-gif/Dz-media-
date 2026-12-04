@@ -38,3 +38,7 @@ DZ MEDIA مشروع طويل الأمد لبناء نظام يجمع الأخب�
 نسخة News Radar الأولية موجودة على فرع `feature/news-radar-mvp`. تشمل FastAPI وSQLite، جمعاً يدوياً، فلاتر الأخبار، فاحص RSS/Atom محدوداً، سجلاً للفحوصات، 12 تصنيفاً عربياً قابلاً للتعديل، ولوحة تحكم عربية RTL محلية تشمل الأحداث والتحرير والمراجعة، مع موقع عام يعرض المقالات المعتمدة المنشورة يدوياً فقط، ومساعد Gemini اختياري مع موافقة خصوصية صريحة، ومصادقة محلية بحساب مدير واحد، ونسخ احتياطي واستعادة SQLite، وبوابة حقوق استخدام المصادر، وجدولة جمع اختيارية متوقفة افتراضياً، واقتراحات تجميع أحداث تتطلب موافقة المحرر. افتح `/dashboard` بعد تشغيل الخدمة. آخر CI للجدولة وبوابة المصادر: Ubuntu وWindows نجحا بـ83 اختباراً لكل نظام، وفحوص JavaScript نجحت.
 
 **تنبيه:** الخدمة الحالية محلية فقط ولا تحتوي مصادقة؛ لا تنشرها على الإنترنت في هذه المرحلة.
+
+
+## Windows Desktop
+A Tauri v2 wrapper and PyInstaller Python sidecar are now scaffolded under `desktop/`. The sidecar binds only to loopback and stores SQLite in the per-user app-data directory. The Windows installer workflow is being validated; do not treat the installer as released until the workflow succeeds and a real Windows smoke test is completed. See [desktop/README.md](desktop/README.md).
