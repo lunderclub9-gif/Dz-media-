@@ -51,7 +51,7 @@ async def admin_authentication_middleware(request: Request, call_next):
     }
     is_public_api = path in public_api_paths or path.startswith("/api/public/")
     protected_path = path.startswith("/api/") or path in {"/docs", "/redoc", "/openapi.json"}
-    if protected_path and not is_public_api and current_admin(request, settings.database_path) is None:
+    if settings.auth_required and protected_path and not is_public_api and current_admin(request, settings.database_path) is None:
         return JSONResponse(status_code=401, content={"detail": "Authentication required"})
     return await call_next(request)
 
