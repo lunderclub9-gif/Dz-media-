@@ -121,6 +121,18 @@
 - notes
 - reviewed_at
 
+### editorial_draft_revisions
+- id
+- draft_id
+- title
+- body
+- content_type
+- language
+- status
+- saved_at
+
+تُحفظ نسخة النص السابق قبل كل تعديل على المسودة القابلة للتحرير.
+
 ### published_posts
 - id
 - draft_id
