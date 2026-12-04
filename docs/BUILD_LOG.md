@@ -119,7 +119,7 @@
 
 ### التحقق
 - GitHub Actions run **47395448211**: Ubuntu SUCCESS، **42 passed, 1 warning in 1.07s** على نسخة الواجهة قبل إضافة فحص JS إلى workflow.
-- GitHub Actions run **47395493447**: Ubuntu اجتاز node --check وpytest؛ Windows قيد التحقق.
+- GitHub Actions run **47395493447**: SUCCESS على Ubuntu وWindows؛ node --check نجح على النظامين، وpytest **42 passed, 1 warning** على Ubuntu (1.15s) وWindows (3.74s).
 - لا يوجد حتى الآن اختبار على جهاز المستخدم الشخصي، ولا توجد مصادقة؛ لا تعرض اللوحة للإنترنت.
 
 ### الملفات
