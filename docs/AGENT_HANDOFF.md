@@ -72,7 +72,7 @@
 - التعديل يحفظ النص السابق في editorial_draft_revisions.
 - المراجعات محفوظة append-only.
 - لا يوجد AI writing/summarization حالياً، ولا مصادقة؛ reviewer_name غير موثق.
-- CI run 47396409449: 52 passed على Ubuntu وWindows قبل آخر إضافة revision؛ run 47396733343 queued للتحقق من آخر تغيير.
+- CI run **47396733343** على آخر كود تحرير: Ubuntu وWindows SUCCESS، 52 passed لكل نظام، وفحص JavaScript نجح.
 
 ## لوحة التحكم Web
 - واجهة HTML/CSS/JavaScript عربية RTL خفيفة داخل package static.
