@@ -41,23 +41,18 @@
 - اختبارات unit/integration أولية.
 - GitHub Actions workflow لتشغيل pytest.
 
-راجع docs/BUILD_LOG.md لمعرفة ما نُفذ وما لم يتم التحقق منه. لم يثبت بعد نجاح الاختبارات أو الاتصال بمصادر حقيقية.
+**آخر نتيجة موثقة:** GitHub Actions run 47391379718 نجح، وpytest أظهر 5 passed باستخدام Python 3.12.16. هذه ليست بعد نتيجة تشغيل محلي على Windows أو اختباراً مع مصدر إخباري جزائري حي.
 
-## أول مهمة إلزامية للوكيل التالي
+راجع docs/BUILD_LOG.md للتفاصيل الدقيقة.
+
+## أول مهمة للوكيل التالي
 1. تحقق من الفرع الحالي وآخر commits وحالة المستودع.
-2. تحقق من نتيجة GitHub Actions للفرع feature/news-radar-mvp.
-3. إذا لم تتوفر نتيجة CI، شغّل Python 3.12 محلياً:
-   - cd services/news-radar
-   - py -3.12 -m venv .venv
-   - .\.venv\Scripts\Activate.ps1
-   - python -m pip install --upgrade pip
-   - pip install -e ".[dev]"
-   - pytest -q
-4. شغّل uvicorn dz_news_radar.main:app --reload.
-5. تحقق من /api/health و/docs، ثم أضف RSS تجريبياً مسموحاً وشغّل ingestion.
-6. سجل النتائج الحقيقية في docs/BUILD_LOG.md، وأصلح الفشل قبل توسيع الميزات.
+2. تحقق من أحدث نتيجة GitHub Actions.
+3. شغّل الخدمة على Windows/Python 3.12 وفق services/news-radar/README.md.
+4. تحقق من /api/health و/docs، ثم أضف RSS تجريبياً مسموحاً وشغّل ingestion.
+5. سجّل النتائج الحقيقية في docs/BUILD_LOG.md، وأصلح أي فشل قبل توسيع الميزات.
 
-## بعد التحقق الناجح
+## بعد الاختبار التشغيلي
 - إضافة اختبارات لفشل الشبكة وHTTP status غير الناجح وfeed تالف.
 - مراجعة التعامل مع Atom وحقول التاريخ وروابط إعادة التوجيه.
 - إضافة pagination وترتيب/فلاتر أفضل للأخبار.
