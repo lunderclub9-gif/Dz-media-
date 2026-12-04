@@ -85,6 +85,17 @@
       </section>
       <section class="view-panel" data-panel="editorial">
         <div class="section-intro"><h2>مساحة التحرير والمراجعة</h2><p>إنشاء مسودات أصلية مرتبطة بالمصادر، ثم إرسالها لمراجعة بشرية قبل اعتمادها.</p></div>
+        <article class="surface ai-assist">
+          <div class="surface-heading"><div><h3>مساعد التحرير الاختياري</h3><p>يستخدم بيانات العنوان والملخص العامة فقط؛ لا يرسل نصوص المسودات.</p></div><span id="ai-status-label" class="status-label">جارٍ التحقق...</span></div>
+          <p id="ai-privacy-note" class="ai-privacy">المساعد مغلق افتراضياً. عند تفعيل الفئة المجانية قد تستخدم Google الطلبات لتحسين منتجاتها.</p>
+          <div class="ai-form-grid">
+            <label class="field field-grow">اختر من 1 إلى 5 أخبار مصدرية<select id="ai-source-select" multiple size="5"></select></label>
+            <label class="field field-grow">تعليمات إضافية للمسودة<input id="ai-instruction" maxlength="2000" placeholder="مثال: ركز على أثر القرار على المواطنين"></label>
+          </div>
+          <div class="ai-buttons"><button class="button button-quiet" id="ai-summarize" type="button" disabled>اقتراح ملخص</button><button class="button button-primary" id="ai-draft" type="button" disabled>اقتراح مسودة</button></div>
+          <div id="ai-output" class="ai-output" hidden></div>
+          <button class="button button-primary" id="ai-save-draft" type="button" hidden disabled>استخدام الاقتراح كمسودة جديدة</button>
+        </article>
         <article class="surface form-surface">
           <div class="surface-heading"><div><h3>إنشاء مسودة جديدة</h3><p>لا يكتب النظام المحتوى تلقائياً في هذه النسخة؛ المحرر مسؤول عن الصياغة والإسناد.</p></div></div>
           <form id="editorial-create-form" class="form-grid">
