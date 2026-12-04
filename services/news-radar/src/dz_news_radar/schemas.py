@@ -120,3 +120,9 @@ class DraftReviewCreate(BaseModel):
     decision: Literal["approved", "rejected", "changes_requested"]
     reviewer_name: str = Field(default="local-editor", min_length=2, max_length=100)
     notes: str | None = Field(default=None, max_length=2000)
+
+
+class PublishDraftRequest(BaseModel):
+    draft_id: int = Field(ge=1)
+    slug: str = Field(min_length=3, max_length=180, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    excerpt: str | None = Field(default=None, max_length=600)
