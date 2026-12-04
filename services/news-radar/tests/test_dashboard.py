@@ -23,7 +23,9 @@ def test_dashboard_and_static_assets_are_served(tmp_path, monkeypatch):
     assert dashboard.status_code == 200
     assert 'lang="ar" dir="rtl"' in dashboard.text
     assert "مركز إدارة الأخبار" in dashboard.text
+    assert 'data-panel="events"' in dashboard.text
     assert script.status_code == 200
     assert "api" in script.text
+    assert "loadEvents" in script.text
     assert styles.status_code == 200
     assert "grid-template-columns" in styles.text
