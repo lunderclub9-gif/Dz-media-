@@ -18,11 +18,12 @@ from .ai_assistant import AIProviderError, generate_json
 from .auth import SESSION_COOKIE, clear_session_cookie, current_admin, hash_password, issue_session, revoke_current_session, token_digest, verify_password
 from .backups import backup_directory, create_database_backup, restore_database_backup
 from .scheduler import ingestion_scheduler
+from .event_suggestions import suggest_event_clusters
 from .database import connect, initialize_database
 from .ingestion import run_ingestion
 from .normalization import utc_now
 from .feed_checker import check_feed
-from .schemas import AIDraftRequest, AISummarizeRequest, ArticleCategoryUpdate, ArticleRead, AuthChangePasswordRequest, AuthLoginRequest, AuthSetupRequest, CategoryCreate, CategoryUpdate, DraftCreate, DraftReviewCreate, DraftSourceCreate, DraftUpdate, EventArticleCreate, EventCreate, EventUpdate, FeedCheckRequest, IngestionResult, BackupRestoreRequest, PublishDraftRequest, SourceCreate, SourceRead, SourceUpdate
+from .schemas import AIDraftRequest, AISummarizeRequest, ArticleCategoryUpdate, ArticleRead, AuthChangePasswordRequest, AuthLoginRequest, AuthSetupRequest, CategoryCreate, CategoryUpdate, DraftCreate, DraftReviewCreate, DraftSourceCreate, DraftUpdate, EventArticleCreate, EventCreate, EventSuggestionAcceptRequest, EventUpdate, FeedCheckRequest, IngestionResult, BackupRestoreRequest, PublishDraftRequest, SourceCreate, SourceRead, SourceUpdate
 
 
 settings = get_settings()
@@ -1013,6 +1014,80 @@ def create_event(payload: EventCreate):
             (cursor.lastrowid,),
         ).fetchone()
     return dict(row)
+
+
+@app.get("/api/events/suggestions")
+def list_event_suggestions(
+    window_hours: int = Query(default=72, ge=1, le=168),
+    threshold: float = Query(default=0.35, ge=0.2, le=0.9),
+    limit: int = Query(default=20, ge=1, le=50),
+):
+    with connect(settings.database_path) as connection:
+        rows = connection.execute(
+            """
+            SELECT articles.id, articles.title, articles.published_at, articles.discovered_at,
+                   articles.canonical_url, articles.source_id, sources.name AS source_name
+            FROM articles
+            JOIN sources ON sources.id = articles.source_id
+            WHERE sources.reuse_policy IN ('link_only', 'summary_only', 'licensed')
+              AND NOT EXISTS (
+                  SELECT 1 FROM event_articles WHERE event_articles.article_id = articles.id
+              )
+            ORDER BY COALESCE(articles.published_at, articles.discovered_at) DESC
+            LIMIT 200
+            """
+        ).fetchall()
+    return suggest_event_clusters(
+        [dict(row) for row in rows],
+        window_hours=window_hours,
+        threshold=threshold,
+        limit=limit,
+    )
+
+
+@app.post("/api/events/accept-suggestion", status_code=201)
+def accept_event_suggestion(payload: EventSuggestionAcceptRequest):
+    now = utc_now()
+    placeholders = ",".join("?" for _ in payload.article_ids)
+    with connect(settings.database_path) as connection:
+        rows = connection.execute(
+            f"""
+            SELECT articles.id, articles.published_at, articles.discovered_at, sources.reuse_policy
+            FROM articles JOIN sources ON sources.id = articles.source_id
+            WHERE articles.id IN ({placeholders})
+            """,
+            payload.article_ids,
+        ).fetchall()
+        if len(rows) != len(payload.article_ids):
+            raise HTTPException(status_code=404, detail="One or more articles were not found")
+        if any(row["reuse_policy"] == "unknown" for row in rows):
+            raise HTTPException(status_code=403, detail="All event sources must have a verified reuse policy")
+        assigned = connection.execute(
+            f"SELECT COUNT(*) FROM event_articles WHERE article_id IN ({placeholders})",
+            payload.article_ids,
+        ).fetchone()[0]
+        if assigned:
+            raise HTTPException(status_code=409, detail="One or more articles are already assigned to an event")
+        dates = [row["published_at"] or row["discovered_at"] for row in rows]
+        first_seen = min(dates)
+        last_seen = max(dates)
+        cursor = connection.execute(
+            """
+            INSERT INTO news_events(title, summary, status, first_seen_at, last_seen_at, created_at, updated_at)
+            VALUES (?, ?, 'open', ?, ?, ?, ?)
+            """,
+            (payload.title.strip(), payload.summary, first_seen, last_seen, now, now),
+        )
+        event_id = cursor.lastrowid
+        for article_id in payload.article_ids:
+            connection.execute(
+                """
+                INSERT INTO event_articles(event_id, article_id, relation_type, match_reason, added_at)
+                VALUES (?, ?, 'context', ?, ?)
+                """,
+                (event_id, article_id, "اقتراح تشابه عناوين؛ يلزم تحقق المحرر وتصنيف العلاقة.", now),
+            )
+    return get_event(event_id)
 
 
 @app.get("/api/events/{event_id}")
