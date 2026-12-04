@@ -28,4 +28,4 @@ testpaths = ["tests"]
 
 
 [tool.setuptools.package-data]
-dz_news_radar = ["static/*.html", "static/*.css", "static/*.js"]
+dz_news_radar = ["static/*.html", "static/*.css", "static/*.js", "public/*.html", "public/*.css", "public/*.js"]
