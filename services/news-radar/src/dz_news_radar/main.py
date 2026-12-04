@@ -1093,34 +1093,107 @@ def list_sources():
 
 @app.post("/api/sources", response_model=SourceRead, status_code=201)
 def create_source(payload: SourceCreate):
+    now = utc_now()
+    verified_at = now if payload.reuse_policy != "unknown" else None
     with connect(settings.database_path) as connection:
         try:
             cursor = connection.execute(
                 """
-                INSERT INTO sources(name, feed_url, language, category, enabled, created_at)
-                VALUES (?, ?, ?, ?, 1, ?)
+                INSERT INTO sources
+                (name, feed_url, language, category, enabled, created_at, reuse_policy,
+                 terms_url, permission_note, permission_reference, permission_verified_at)
+                VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
                 """,
-                (payload.name.strip(), str(payload.feed_url), payload.language, payload.category, utc_now()),
+                (
+                    payload.name.strip(), str(payload.feed_url), payload.language, payload.category, now,
+                    payload.reuse_policy, str(payload.terms_url) if payload.terms_url else None,
+                    payload.permission_note.strip() if payload.permission_note else None,
+                    payload.permission_reference.strip() if payload.permission_reference else None,
+                    verified_at,
+                ),
             )
         except Exception as exc:
             if "UNIQUE constraint failed" in str(exc):
                 raise HTTPException(status_code=409, detail="This feed URL is already registered") from exc
             raise
-        row = connection.execute("SELECT * FROM sources WHERE id = ?", (cursor.lastrowid,)).fetchone()
+        source_id = cursor.lastrowid
+        connection.execute(
+            """
+            INSERT INTO source_permission_history
+            (source_id, previous_policy, new_policy, terms_url, permission_note, permission_reference, changed_at)
+            VALUES (?, NULL, ?, ?, ?, ?, ?)
+            """,
+            (
+                source_id, payload.reuse_policy, str(payload.terms_url) if payload.terms_url else None,
+                payload.permission_note, payload.permission_reference, now,
+            ),
+        )
+        row = connection.execute("SELECT * FROM sources WHERE id = ?", (source_id,)).fetchone()
     return dict(row) | {"enabled": bool(row["enabled"])}
 
 
 @app.patch("/api/sources/{source_id}", response_model=SourceRead)
 def update_source(source_id: int, payload: SourceUpdate):
+    changes = payload.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(status_code=422, detail="At least one source field is required")
     with connect(settings.database_path) as connection:
-        cursor = connection.execute(
-            "UPDATE sources SET enabled = ? WHERE id = ?",
-            (int(payload.enabled), source_id),
-        )
-        if cursor.rowcount == 0:
+        existing = connection.execute("SELECT * FROM sources WHERE id = ?", (source_id,)).fetchone()
+        if existing is None:
             raise HTTPException(status_code=404, detail="Source not found")
+        new_policy = changes.get("reuse_policy", existing["reuse_policy"])
+        terms_url_value = changes.get("terms_url", existing["terms_url"])
+        terms_url_value = str(terms_url_value) if terms_url_value is not None else None
+        permission_note = changes.get("permission_note", existing["permission_note"])
+        permission_reference = changes.get("permission_reference", existing["permission_reference"])
+        if new_policy != "unknown":
+            if not permission_note or len(permission_note.strip()) < 10:
+                raise HTTPException(status_code=422, detail="A permission note of at least 10 characters is required")
+            if not terms_url_value and not permission_reference:
+                raise HTTPException(status_code=422, detail="A terms URL or permission reference is required")
+        if "enabled" in changes and changes["enabled"] is None:
+            raise HTTPException(status_code=422, detail="enabled cannot be null")
+        permission_changed = any(
+            key in changes for key in ("reuse_policy", "terms_url", "permission_note", "permission_reference")
+        )
+        if "terms_url" in changes:
+            changes["terms_url"] = terms_url_value
+        if new_policy != "unknown" and permission_changed:
+            changes["permission_verified_at"] = utc_now()
+        elif new_policy == "unknown" and "reuse_policy" in changes:
+            changes["permission_verified_at"] = None
+        assignments = ", ".join(field + " = ?" for field in changes)
+        if assignments:
+            connection.execute(
+                "UPDATE sources SET " + assignments + " WHERE id = ?",
+                [*changes.values(), source_id],
+            )
+        if permission_changed:
+            connection.execute(
+                """
+                INSERT INTO source_permission_history
+                (source_id, previous_policy, new_policy, terms_url, permission_note, permission_reference, changed_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    source_id, existing["reuse_policy"], new_policy, terms_url_value,
+                    permission_note, permission_reference, utc_now(),
+                ),
+            )
         row = connection.execute("SELECT * FROM sources WHERE id = ?", (source_id,)).fetchone()
     return dict(row) | {"enabled": bool(row["enabled"])}
+
+
+@app.get("/api/sources/{source_id}/permission-history")
+def source_permission_history(source_id: int):
+    with connect(settings.database_path) as connection:
+        if connection.execute("SELECT id FROM sources WHERE id = ?", (source_id,)).fetchone() is None:
+            raise HTTPException(status_code=404, detail="Source not found")
+        rows = connection.execute(
+            "SELECT * FROM source_permission_history WHERE source_id = ? ORDER BY id DESC",
+            (source_id,),
+        ).fetchall()
+    return [dict(row) for row in rows]
 
 
 @app.get("/api/articles", response_model=list[ArticleRead])
