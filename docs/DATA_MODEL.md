@@ -65,12 +65,16 @@
 - first_seen_at
 - last_seen_at
 - status
+- created_at / updated_at
 
-### event_sources
+### event_articles
 - event_id
 - article_id
-- relation_type
+- relation_type: independent / syndicated / official_statement / context
 - match_reason
+- added_at
+
+في MVP، ربط الخبر بالحدث قرار تحريري يدوي. يُحسب عدد المصادر المستقلة فقط من الروابط التي صنفها المحرر صراحةً على أنها independent، مع احتساب المصدر مرة واحدة مهما تعددت مقالاته. لا توجد مطابقة أحداث آلية بعد.
 
 ### categories
 - id
