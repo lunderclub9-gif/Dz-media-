@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import uvicorn
 
-from .main import app
+from dz_news_radar.main import app
 
 
 def main() -> None:
