@@ -17,7 +17,7 @@ ALLOWED_HOSTS = {
     "tsa-algerie.com",
     "www.tsa-algerie.com",
     "ennaharonline.com",
-    "www.ennahar on line.com".replace(" ", ""),
+    "www.ennaharonline.com",
     "feeds.feedburner.com",
 }
 REDIRECT_STATUSES = {301, 302, 303, 307, 308}
