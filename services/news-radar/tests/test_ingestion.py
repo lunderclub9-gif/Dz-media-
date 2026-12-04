@@ -42,7 +42,7 @@ def test_ingestion_saves_feed_items_and_deduplicates(tmp_path, monkeypatch):
     initialize_database(db)
     with connect(db) as connection:
         connection.execute(
-            "INSERT INTO sources(name, feed_url, language, category, created_at) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO sources(name, feed_url, language, category, created_at, reuse_policy, terms_url, permission_note) VALUES (?, ?, ?, ?, ?, 'summary_only', 'https://example.test/terms', 'Test fixture permission basis')",
             ("Test feed", "https://example.test/rss.xml", "en", "test", utc_now()),
         )
 
