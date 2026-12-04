@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "DZ MEDIA local desktop application"
 authors = ["DZ MEDIA"]
 edition = "2021"
-rust-version = "1.80"
+rust-version = "1.94"
 build = "build.rs"
 
 [build-dependencies]
