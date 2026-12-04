@@ -149,7 +149,7 @@ def auth_login(payload: AuthLoginRequest, request: Request, response: Response):
 @app.post("/api/auth/logout")
 def auth_logout(request: Request, response: Response):
     revoke_current_session(request, settings.database_path)
-    clear_session_cookie(response)
+    clear_session_cookie(response, secure=request.url.scheme == "https")
     return {"authenticated": False}
 
 
