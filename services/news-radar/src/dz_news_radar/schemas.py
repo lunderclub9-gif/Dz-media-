@@ -132,9 +132,23 @@ class AISummarizeRequest(BaseModel):
     article_ids: list[Annotated[int, Field(ge=1)]] = Field(min_length=1, max_length=5)
     language: Literal["ar", "fr", "en"] = "ar"
 
+    @field_validator("article_ids")
+    @classmethod
+    def unique_article_ids(cls, value):
+        if len(set(value)) != len(value):
+            raise ValueError("article_ids must be unique")
+        return value
+
 
 class AIDraftRequest(BaseModel):
     article_ids: list[Annotated[int, Field(ge=1)]] = Field(min_length=1, max_length=5)
     content_type: Literal["news", "analysis", "opinion", "statement", "correction"] = "news"
     language: Literal["ar", "fr", "en"] = "ar"
     instruction: str = Field(default="", max_length=2000)
+
+    @field_validator("article_ids")
+    @classmethod
+    def unique_article_ids(cls, value):
+        if len(set(value)) != len(value):
+            raise ValueError("article_ids must be unique")
+        return value
