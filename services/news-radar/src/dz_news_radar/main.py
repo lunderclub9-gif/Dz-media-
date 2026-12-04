@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from datetime import date
 from pathlib import Path
+from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import RedirectResponse
 
 from .config import get_settings
@@ -84,27 +86,71 @@ def update_source(source_id: int, payload: SourceUpdate):
 
 @app.get("/api/articles", response_model=list[ArticleRead])
 def list_articles(
+    response: Response,
     q: str | None = Query(default=None, max_length=200),
     source_id: int | None = Query(default=None, ge=1),
+    category: str | None = Query(default=None, min_length=2, max_length=80),
+    language: str | None = Query(default=None, min_length=2, max_length=12),
+    date_from: date | None = Query(default=None),
+    date_to: date | None = Query(default=None),
+    sort: Literal["newest", "oldest", "title"] = Query(default="newest"),
     limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0, le=1000000),
 ):
-    sql = """
-        SELECT articles.*, sources.name AS source_name
-        FROM articles JOIN sources ON sources.id = articles.source_id
-        WHERE 1 = 1
-    """
+    if date_from and date_to and date_from > date_to:
+        raise HTTPException(status_code=422, detail="date_from must be on or before date_to")
+
+    conditions = ["1 = 1"]
     params: list[object] = []
-    if q:
-        sql += " AND (articles.title LIKE ? OR articles.summary LIKE ?)"
-        term = f"%{q}%"
+    if q and q.strip():
+        conditions.append("(articles.title LIKE ? OR articles.summary LIKE ?)")
+        term = f"%{q.strip()}%"
         params.extend([term, term])
     if source_id is not None:
-        sql += " AND articles.source_id = ?"
+        conditions.append("articles.source_id = ?")
         params.append(source_id)
-    sql += " ORDER BY COALESCE(articles.published_at, articles.discovered_at) DESC LIMIT ?"
-    params.append(limit)
+    if category:
+        conditions.append("sources.category = ?")
+        params.append(category.strip().casefold())
+    if language:
+        conditions.append("articles.language = ?")
+        params.append(language.strip().casefold())
+    if date_from:
+        conditions.append("date(COALESCE(articles.published_at, articles.discovered_at)) >= date(?)")
+        params.append(date_from.isoformat())
+    if date_to:
+        conditions.append("date(COALESCE(articles.published_at, articles.discovered_at)) <= date(?)")
+        params.append(date_to.isoformat())
+
+    where_sql = " AND ".join(conditions)
+    order_sql = {
+        "newest": "COALESCE(articles.published_at, articles.discovered_at) DESC, articles.id DESC",
+        "oldest": "COALESCE(articles.published_at, articles.discovered_at) ASC, articles.id ASC",
+        "title": "articles.title COLLATE NOCASE ASC, articles.id ASC",
+    }[sort]
     with connect(settings.database_path) as connection:
-        rows = connection.execute(sql, params).fetchall()
+        total = connection.execute(
+            f"""
+            SELECT COUNT(*)
+            FROM articles JOIN sources ON sources.id = articles.source_id
+            WHERE {where_sql}
+            """,
+            params,
+        ).fetchone()[0]
+        rows = connection.execute(
+            f"""
+            SELECT articles.*, sources.name AS source_name
+            FROM articles JOIN sources ON sources.id = articles.source_id
+            WHERE {where_sql}
+            ORDER BY {order_sql}
+            LIMIT ? OFFSET ?
+            """,
+            [*params, limit, offset],
+        ).fetchall()
+
+    response.headers["X-Total-Count"] = str(total)
+    response.headers["X-Page-Limit"] = str(limit)
+    response.headers["X-Page-Offset"] = str(offset)
     return [dict(row) for row in rows]
 
 
