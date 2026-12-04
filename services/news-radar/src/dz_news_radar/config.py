@@ -4,6 +4,12 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+
+# Load a local .env when present; real deployment secrets should be injected by the host.
+load_dotenv()
+
 
 @dataclass(frozen=True)
 class Settings:
