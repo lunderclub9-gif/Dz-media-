@@ -96,7 +96,7 @@ The dashboard includes a manual editorial workflow. Drafts are not auto-generate
 - `POST /api/drafts/{id}/submit`: submit for review; at least one source link is required.
 - `POST /api/drafts/{id}/review`: record `approved`, `rejected`, or `changes_requested`.
 
-State flow: `draft → needs_review → approved/rejected`; a change request moves it to `needs_changes`, which can be edited and resubmitted. Review decisions are append-only in `editorial_reviews`.
+State flow: `draft → needs_review → approved/rejected`; a change request moves it to `needs_changes`, which can be edited and resubmitted. Review decisions are append-only in `editorial_reviews`. Before each edit, the previous title/body/type/language/status snapshot is saved in `editorial_draft_revisions` and returned by the draft detail API.
 
 Approval is not publication. There is no publishing endpoint in this MVP. Reviewer names are supplied by the local client because authentication and real user accounts are not implemented yet; do not expose this API publicly.
 
