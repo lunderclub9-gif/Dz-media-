@@ -27,5 +27,6 @@ def test_dashboard_and_static_assets_are_served(tmp_path, monkeypatch):
     assert script.status_code == 200
     assert "api" in script.text
     assert "loadEvents" in script.text
+    assert "relationLabel" in script.text
     assert styles.status_code == 200
     assert "grid-template-columns" in styles.text
