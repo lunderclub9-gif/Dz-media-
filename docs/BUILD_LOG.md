@@ -237,7 +237,7 @@
 
 ### التحقق
 - GitHub Actions run **47399673680**: Ubuntu SUCCESS، **73 passed, 1 warning in 3.41s**، وفحص JavaScript نجح.
-- Windows قيد التحقق؛ لا نعلن اكتمال الدفعة حتى ظهور نتيجته.
+- GitHub Actions run **47399673680**: Ubuntu وWindows SUCCESS، **73 passed, 1 warning** لكل نظام (Ubuntu 3.41s، Windows 19.56s)، وفحص JavaScript نجح على النظامين.
 
 ### القيود
 - النسخ غير مشفرة وتحتوي قاعدة البيانات كاملة بما فيها hashes كلمات المرور والمسودات غير المنشورة؛ يجب حماية مجلد backups وعدم رفعه إلى Git.
