@@ -95,6 +95,18 @@
 - لا توجد مصادقة؛ localhost فقط.
 - GitHub Actions run **47395493447**: Ubuntu وWindows نجحا؛ node --check و42 اختبار pytest لكل نظام.
 
+## AI Assist
+- ai_assistant.py adapter لـGemini Developer API.
+- AI disabled by default؛ يتطلب AI_ENABLED=true وGEMINI_API_KEY وموافقة صريحة DZ_NEWS_RADAR_AI_FREE_TIER_DATA_CONSENT=true.
+- default model gemini-3.8-flash قابل للتغيير عبر DZ_NEWS_RADAR_GEMINI_MODEL.
+- endpoints /api/ai/status، /api/ai/summarize، /api/ai/draft، /api/ai/runs.
+- يرسل حتى 5 مقالات، metadata عامة فقط (title, RSS summary excerpt, source, date, URL).
+- لا يرسل body الكامل أو المسودات غير المنشورة، ولا يخزن prompts أو outputs.
+- لا يوجد auto-save؛ المستخدم يحول الاقتراح إلى مسودة يدوياً.
+- free tier قد يستخدم البيانات لتحسين Google products؛ لا تفعّل الموافقة دون قراءة الشروط.
+- daily cap افتراضي 20، no retry، لا يوجد استدعاء فعلي في CI؛ tests mocked.
+- run 47398016322: 64 passed Ubuntu وWindows؛ run 47398162445: Ubuntu 64 passed مع AI UI، Windows قيد التحقق.
+
 ## مساحة التحرير والمراجعة
 - جدول editorial_drafts للمسودات مع نوع المحتوى واللغة والحالة.
 - draft_sources يربط كل مسودة بمقالات المصدر وملاحظات الإسناد.
