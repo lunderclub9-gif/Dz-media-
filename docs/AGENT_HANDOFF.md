@@ -56,6 +56,18 @@
 - الخدمة لا تحتوي مصادقة؛ localhost فقط.
 - لا يوجد فحص حي للمصادر حتى الآن.
 
+## Authentication
+- Single administrator account; first-run setup via /api/auth/setup.
+- Password hashing uses hashlib.scrypt; session token random and stored as SHA-256 digest in admin_sessions.
+- Middleware protects all /api/* except public routes, auth bootstrap/login/logout, and /api/health. /docs and /openapi.json protected.
+- Cookie HttpOnly + SameSite Strict + Secure on HTTPS, default 12-hour TTL.
+- 5 failed login attempts per username per 15 minutes triggers 15-minute lockout.
+- Dashboard login overlay supports first-run setup/login/logout and password change.
+- CLI recovery: dz-news-radar-reset-password --username admin; revokes existing sessions without deleting data.
+- auth_required defaults true in get_settings; Settings default false only for test construction. .env.example sets true.
+- no email recovery, no multiple accounts or roles.
+- CI run 47399194182 checks the new CLI/auth changes; result pending at documentation time.
+
 ## Public Website + Website Manager
 - Public root redirects to /site; public article page /news/{slug}.
 - public/index.html and article.html use vanilla JS and textContent; no frontend build chain.
