@@ -93,3 +93,30 @@ class EventArticleCreate(BaseModel):
     article_id: int = Field(ge=1)
     relation_type: Literal["independent", "syndicated", "official_statement", "context"] = "context"
     match_reason: str | None = Field(default=None, max_length=500)
+
+
+class DraftCreate(BaseModel):
+    event_id: int | None = Field(default=None, ge=1)
+    title: str = Field(min_length=3, max_length=240)
+    body: str = Field(min_length=20, max_length=30000)
+    content_type: Literal["news", "analysis", "opinion", "statement", "correction"] = "news"
+    language: Literal["ar", "fr", "en"] = "ar"
+
+
+class DraftUpdate(BaseModel):
+    event_id: int | None = Field(default=None, ge=1)
+    title: str | None = Field(default=None, min_length=3, max_length=240)
+    body: str | None = Field(default=None, min_length=20, max_length=30000)
+    content_type: Literal["news", "analysis", "opinion", "statement", "correction"] | None = None
+    language: Literal["ar", "fr", "en"] | None = None
+
+
+class DraftSourceCreate(BaseModel):
+    article_id: int = Field(ge=1)
+    usage_note: str | None = Field(default=None, max_length=500)
+
+
+class DraftReviewCreate(BaseModel):
+    decision: Literal["approved", "rejected", "changes_requested"]
+    reviewer_name: str = Field(default="local-editor", min_length=2, max_length=100)
+    notes: str | None = Field(default=None, max_length=2000)
