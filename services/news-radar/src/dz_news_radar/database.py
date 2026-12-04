@@ -50,6 +50,40 @@ CREATE INDEX IF NOT EXISTS idx_articles_source_id ON articles(source_id);
 CREATE INDEX IF NOT EXISTS idx_articles_published_at ON articles(published_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sources_enabled ON sources(enabled);
 
+CREATE TABLE IF NOT EXISTS editorial_drafts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id INTEGER REFERENCES news_events(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    content_type TEXT NOT NULL CHECK (content_type IN ('news', 'analysis', 'opinion', 'statement', 'correction')),
+    language TEXT NOT NULL DEFAULT 'ar',
+    status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'needs_review', 'needs_changes', 'approved', 'rejected')),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS draft_sources (
+    draft_id INTEGER NOT NULL REFERENCES editorial_drafts(id) ON DELETE CASCADE,
+    article_id INTEGER NOT NULL REFERENCES articles(id) ON DELETE RESTRICT,
+    usage_note TEXT,
+    added_at TEXT NOT NULL,
+    PRIMARY KEY (draft_id, article_id)
+);
+
+CREATE TABLE IF NOT EXISTS editorial_reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    draft_id INTEGER NOT NULL REFERENCES editorial_drafts(id) ON DELETE CASCADE,
+    reviewer_name TEXT NOT NULL,
+    decision TEXT NOT NULL CHECK (decision IN ('approved', 'rejected', 'changes_requested')),
+    notes TEXT,
+    reviewed_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_editorial_drafts_status ON editorial_drafts(status, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_draft_sources_article_id ON draft_sources(article_id);
+CREATE INDEX IF NOT EXISTS idx_editorial_reviews_draft_id ON editorial_reviews(draft_id);
+
 CREATE TABLE IF NOT EXISTS news_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT NOT NULL,
