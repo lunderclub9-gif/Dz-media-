@@ -290,3 +290,18 @@
 
 ### التحقق
 - GitHub Actions run **47402574942**: Ubuntu وWindows SUCCESS، **87 passed, 1 warning** لكل نظام (Ubuntu 3.80s، Windows 22.74s)، وفحوص JavaScript نجحت.
+
+
+## الدفعة السابعة عشرة — هيكل تطبيق Windows Desktop
+### ما أضيف
+- Tauri v2 shell يطلق Python FastAPI sidecar المعبأ عبر PyInstaller.
+- الخادم يربط فقط على 127.0.0.1 ومنفذ محلي متاح، ثم يفتح dashboard داخل WebView.
+- قاعدة البيانات والنسخ الاحتياطية في مجلد بيانات المستخدم، وليس مجلد التثبيت.
+- إيقاف sidecar عند إغلاق التطبيق مع process-group management.
+- PowerShell script لبناء sidecar وGitHub Actions workflow لإنتاج NSIS installer.
+- إعدادات أولية للحساب المحلي وبيانات SQLite.
+
+### التحقق
+- GitHub Actions run **47403354246**: بناء PyInstaller sidecar نجح؛ خطوة Tauri NSIS كانت قيد التنفيذ وقت التوثيق.
+- GitHub Actions run **47403595394**: بناء Windows آخر قيد التنفيذ بعد تحسينات Rust.
+- لا يوجد حتى الآن تأكيد لإنتاج installer ناجح، ولا اختبار تثبيت فعلي على جهاز Windows.
