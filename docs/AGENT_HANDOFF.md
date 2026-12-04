@@ -40,6 +40,7 @@
 - Dashboard overview displays schedule state.
 - Only enabled sources with reuse_policy link_only/summary_only/licensed are fetched; unknown is always skipped.
 - Run one Uvicorn worker when enabled to avoid duplicate loops.
+- Latest scheduler + source permission CI run **47402006756**: 83 passed on Ubuntu and Windows; JavaScript checks passed.
 - No real sources are approved yet, so scheduler does zero network requests until an operator records permission.
 
 ## Source Permission Gate
