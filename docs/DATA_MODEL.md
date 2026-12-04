@@ -40,11 +40,23 @@
 - content_hash
 - raw_metadata_json
 - status
+- category_id (اختياري، FK إلى categories)
 
 قيود مهمة:
 - unique على canonical_url عند توفره.
 - unique مركب مناسب لـ source_id + external_id عند توفر external_id.
 - لا تعتمد إزالة التكرار على العنوان وحده.
+
+### feed_checks
+- id
+- checked_at
+- url / final_url
+- status_code / content_type / feed_type
+- channel title / feed link
+- item_count / latest_published_at
+- ok / reason
+
+يسجل فحص الخلاصة metadata ونتيجته فقط، ولا يخزن عناوين المقالات أو ملخصاتها أو نصوصها.
 
 ### news_events
 - id
@@ -60,11 +72,15 @@
 - relation_type
 - match_reason
 
-### categories / tags
+### categories
 - id
-- name
-- slug
-- parent_id اختياري
+- name (Arabic display name)
+- slug (stable URL/API key)
+- description
+- is_active
+- created_at / updated_at
+
+في News Radar MVP، يحتوي كل مقال مصدر على category_id اختياري واحد. التصنيف يدوي وقابل للتعديل؛ لا يدّعي النظام تصنيفاً آلياً في هذه المرحلة. يمكن لاحقاً إضافة tags متعددة مستقلة عن التصنيف الأساسي.
 
 ### entities
 - id
