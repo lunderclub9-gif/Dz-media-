@@ -10,6 +10,18 @@ RSS = b"""<?xml version="1.0"?><rss version="2.0"><channel><title>Test Algeria</
 ATOM = b"""<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>Atom test</title><link href="https://ennaharonline.com/"/><entry><title>Entry</title><id>urn:entry:1</id><updated>2026-12-03T10:15:00Z</updated></entry></feed>"""
 
 
+class StreamContext:
+    def __init__(self, response):
+        self.response = response
+
+    def __enter__(self):
+        return self.response
+
+    def __exit__(self, *args):
+        self.response.close()
+        return False
+
+
 class FakeClient:
     responses = {}
 
@@ -27,7 +39,7 @@ class FakeClient:
         value = self.responses[url]
         if isinstance(value, Exception):
             raise value
-        return value
+        return StreamContext(value)
 
 
 def response(url, body=b"", status=200, content_type="application/rss+xml"):
