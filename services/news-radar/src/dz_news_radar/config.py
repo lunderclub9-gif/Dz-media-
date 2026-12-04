@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 
 
 # Load a local .env when present; real deployment secrets should be injected by the host.
-load_dotenv()
+load_dotenv(dotenv_path=Path.cwd() / '.env')
 
 
 @dataclass(frozen=True)
