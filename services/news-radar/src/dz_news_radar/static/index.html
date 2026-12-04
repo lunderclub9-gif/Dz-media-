@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>DZ MEDIA | مركز التحكم</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/dashboard" aria-label="DZ MEDIA">
+        <span class="brand-mark">DZ</span>
+        <span><strong>DZ MEDIA</strong><small>مركز إدارة الأخبار</small></span>
+      </a>
+      <div class="nav-caption">مساحة العمل</div>
+      <nav class="main-nav" aria-label="التنقل الرئيسي">
+        <button class="nav-link active" data-view="dashboard"><span>◫</span> لوحة التحكم</button>
+        <button class="nav-link" data-view="articles"><span>▤</span> الأخبار المجمعة</button>
+        <button class="nav-link" data-view="events"><span>◉</span> الأحداث</button>
+        <button class="nav-link" data-view="editorial"><span>✎</span> التحرير والمراجعة</button>
+        <button class="nav-link" data-view="website"><span>▣</span> إدارة الموقع</button>
+        <button class="nav-link" data-view="backups"><span>◴</span> النسخ الاحتياطي</button>
+        <button class="nav-link" data-view="sources"><span>◎</span> المصادر</button>
+        <button class="nav-link" data-view="categories"><span>▦</span> التصنيفات</button>
+        <button class="nav-link" data-view="checker"><span>⌁</span> فاحص RSS</button>
+      </nav>
+      <div class="sidebar-note"><span class="note-dot"></span><div><strong>وضع محلي تجريبي</strong><small>النشر الآلي غير مفعّل</small></div></div>
+      <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">توثيق API ↗</a>
+    </aside>
+    <main class="main-area">
+      <header class="topbar">
+        <div><p class="eyebrow">DZ MEDIA / NEWS RADAR</p><h1 id="page-title">لوحة التحكم</h1></div>
+        <div class="top-actions"><span class="connection-pill"><i></i><span id="connection-label">جارٍ الاتصال...</span></span><button class="button button-quiet" id="change-password-toggle" type="button" hidden>تغيير كلمة المرور</button><button class="button button-quiet" id="logout-button" type="button" hidden>خروج</button><button class="button button-quiet" id="refresh-all" type="button">تحديث البيانات ↻</button></div>
+      </header>
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <div id="password-panel" class="password-panel" hidden>
+        <form id="change-password-form" class="form-grid">
+          <label class="field">كلمة المرور الحالية<input name="current_password" type="password" required autocomplete="current-password"></label>
+          <label class="field">كلمة المرور الجديدة<input name="new_password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+          <button class="button button-primary" type="submit">تحديث كلمة المرور</button>
+        </form>
+      </div>
+      <section class="view-panel active" data-panel="dashboard">
+        <div class="welcome-row"><div><h2>نظرة عامة</h2><p>متابعة محرك جمع الأخبار وحالة المصادر والتصنيف.</p></div><button class="button button-primary" id="run-ingestion" type="button">تشغيل جمع الأخبار</button></div>
+        <div class="stat-grid">
+          <article class="stat-card"><span>المصادر المسجلة</span><strong id="stat-sources">—</strong><small>المصادر المضافة إلى النظام</small></article>
+          <article class="stat-card"><span>الأخبار المحفوظة</span><strong id="stat-articles">—</strong><small>سجلات المقالات في قاعدة البيانات</small></article>
+          <article class="stat-card"><span>المصادر النشطة</span><strong id="stat-active">—</strong><small>مصادر مفعّلة للجمع اليدوي</small></article>
+          <article class="stat-card"><span>التصنيفات</span><strong id="stat-categories">—</strong><small>تصنيفات تحريرية فعّالة</small></article>
+        </div>
+        <article class="surface scheduler-status-card"><div><strong>الجمع التلقائي</strong><p id="scheduler-summary">جارٍ التحقق من إعدادات الجدولة...</p></div><span id="scheduler-badge" class="state-chip off">متوقف</span></article>
+        <div class="content-grid">
+          <article class="surface"><div class="surface-heading"><div><h3>آخر الأخبار</h3><p>أحدث المواد المسجلة في قاعدة البيانات</p></div><button class="text-button" data-go="articles">عرض الكل ←</button></div><div id="dashboard-articles" class="compact-list"><div class="empty-state">لا توجد أخبار بعد.</div></div></article>
+          <article class="surface"><div class="surface-heading"><div><h3>آخر عمليات الجمع</h3><p>نتائج آخر عمليات جلب الخلاصات</p></div></div><div id="dashboard-runs" class="run-list"><div class="empty-state">لا توجد عمليات مسجلة.</div></div></article>
+        </div>
+        <div class="surface safety-strip"><span class="safety-icon">!</span><div><strong>مراجعة بشرية قبل النشر</strong><p>هذه النسخة تجمع البيانات وتعرضها فقط. لا تنشر أي مادة تلقائياً، ولا تعتبر وجود RSS ترخيصاً بإعادة استخدام المحتوى.</p></div></div>
+      </section>
+      <section class="view-panel" data-panel="articles">
+        <div class="section-intro"><h2>الأخبار المجمعة</h2><p>بحث وفلاتر وتصنيف يدوي للمواد الواردة من المصادر.</p></div>
+        <div class="surface filter-surface"><div class="filter-grid">
+          <label class="field field-grow">بحث في العنوان والملخص<input id="article-search" type="search" placeholder="ابحث عن خبر..."></label>
+          <label class="field">التصنيف<select id="article-category"><option value="">كل التصنيفات</option></select></label>
+          <label class="field">اللغة<select id="article-language"><option value="">كل اللغات</option><option value="ar">العربية</option><option value="fr">الفرنسية</option><option value="en">الإنجليزية</option></select></label>
+          <label class="field">الترتيب<select id="article-sort"><option value="newest">الأحدث</option><option value="oldest">الأقدم</option><option value="title">العنوان</option></select></label>
+        </div><div class="filter-footer"><span id="article-total">0 نتيجة</span><button class="button button-quiet" id="clear-filters" type="button">مسح الفلاتر</button></div></div>
+        <article class="surface table-surface"><div class="table-wrap"><table><thead><tr><th>العنوان</th><th>المصدر</th><th>التاريخ</th><th>اللغة</th><th>التصنيف التحريري</th></tr></thead><tbody id="articles-body"><tr><td colspan="5" class="empty-cell">لا توجد أخبار لعرضها.</td></tr></tbody></table></div><div class="pagination"><button class="button button-quiet" id="articles-prev" type="button">السابق</button><span id="page-indicator">صفحة 1</span><button class="button button-quiet" id="articles-next" type="button">التالي</button></div></article>
+      </section>
+      <section class="view-panel" data-panel="events">
+        <div class="section-intro"><h2>ذكاء الأحداث</h2><p>تجميع يدوي للتغطيات المرتبطة بالحدث نفسه، مع التمييز بين التغطية المستقلة والنقل والبيانات الرسمية.</p></div>
+        <article class="surface form-surface">
+          <div class="surface-heading"><div><h3>إنشاء حدث</h3><p>لا يجمع النظام الأخبار المتشابهة تلقائياً؛ المحرر يقرر الروابط.</p></div></div>
+          <form id="event-form" class="form-grid">
+            <label class="field field-grow">عنوان الحدث<input name="title" required minlength="5" maxlength="240" placeholder="مثال: تطورات مشروع..."></label>
+            <label class="field field-grow">ملخص أولي<input name="summary" maxlength="2000" placeholder="سياق مختصر للحدث"></label>
+            <div class="form-actions"><button class="button button-primary" type="submit">إنشاء الحدث</button></div>
+          </form>
+        </article>
+        <article class="surface">
+          <div class="surface-heading"><div><h3>اقتراحات تجميع التغطيات</h3><p>تشابه عناوين ضمن نافذة زمنية ومصادر مختلفة؛ لا يُنشأ أي حدث دون موافقتك.</p></div><button class="button button-quiet" id="load-event-suggestions" type="button">تحليل الأخبار غير المرتبطة</button></div>
+          <div id="event-suggestions" class="event-suggestion-list"><div class="empty-state">اضغط تحليل الأخبار لعرض الاقتراحات.</div></div>
+        </article>
+        <div class="content-grid">
+          <article class="surface"><div class="surface-heading"><div><h3>قائمة الأحداث</h3><p>الأحداث المفتوحة وتحت المتابعة والمغلقة</p></div></div><div id="events-list" class="run-list"><div class="empty-state">لا توجد أحداث بعد.</div></div></article>
+          <article class="surface"><div class="surface-heading"><div><h3>تفاصيل الحدث</h3><p>مصادره وتغطيته الزمنية</p></div></div><div id="event-detail"><div class="empty-state">اختر حدثاً من القائمة لعرض تفاصيله.</div></div></article>
+        </div>
+        <article class="surface">
+          <div class="surface-heading"><div><h3>ربط خبر بالحدث المحدد</h3><p>حدد نوع العلاقة؛ لا يُحتسب المصدر مستقلاً إلا إذا صنّفه المحرر كذلك.</p></div></div>
+          <form id="event-article-form" class="form-grid">
+            <label class="field field-grow">الخبر<select name="article_id" id="event-article-select" required><option value="">اختر خبراً</option></select></label>
+            <label class="field">نوع العلاقة<select name="relation_type"><option value="independent">تغطية مستقلة</option><option value="syndicated">نقل / إعادة نشر</option><option value="official_statement">بيان رسمي</option><option value="context">سياق مرتبط</option></select></label>
+            <label class="field field-grow">سبب الربط<input name="match_reason" maxlength="500" placeholder="لماذا يرتبط هذا الخبر بالحدث؟"></label>
+            <div class="form-actions"><button class="button button-primary" type="submit">ربط الخبر</button></div>
+          </form>
+        </article>
+      </section>
+      <section class="view-panel" data-panel="editorial">
+        <div class="section-intro"><h2>مساحة التحرير والمراجعة</h2><p>إنشاء مسودات أصلية مرتبطة بالمصادر، ثم إرسالها لمراجعة بشرية قبل اعتمادها.</p></div>
+        <article class="surface ai-assist">
+          <div class="surface-heading"><div><h3>مساعد التحرير الاختياري</h3><p>يستخدم بيانات العنوان والملخص العامة فقط؛ لا يرسل نصوص المسودات.</p></div><span id="ai-status-label" class="status-label">جارٍ التحقق...</span></div>
+          <p id="ai-privacy-note" class="ai-privacy">المساعد مغلق افتراضياً. عند تفعيل الفئة المجانية قد تستخدم Google الطلبات لتحسين منتجاتها.</p>
+          <div class="ai-form-grid">
+            <label class="field field-grow">اختر من 1 إلى 5 أخبار مصدرية<select id="ai-source-select" multiple size="5"></select></label>
+            <label class="field field-grow">تعليمات إضافية للمسودة<input id="ai-instruction" maxlength="2000" placeholder="مثال: ركز على أثر القرار على المواطنين"></label>
+          </div>
+          <div class="ai-buttons"><button class="button button-quiet" id="ai-summarize" type="button" disabled>اقتراح ملخص</button><button class="button button-primary" id="ai-draft" type="button" disabled>اقتراح مسودة</button></div>
+          <div id="ai-output" class="ai-output" hidden></div>
+          <button class="button button-primary" id="ai-save-draft" type="button" hidden disabled>استخدام الاقتراح كمسودة جديدة</button>
+        </article>
+        <article class="surface form-surface">
+          <div class="surface-heading"><div><h3>إنشاء مسودة جديدة</h3><p>لا يكتب النظام المحتوى تلقائياً في هذه النسخة؛ المحرر مسؤول عن الصياغة والإسناد.</p></div></div>
+          <form id="editorial-create-form" class="form-grid">
+            <label class="field field-grow">عنوان المسودة<input name="title" required minlength="3" maxlength="240" placeholder="عنوان الخبر أو التحليل"></label>
+            <label class="field">نوع المادة<select name="content_type"><option value="news">خبر</option><option value="analysis">تحليل</option><option value="opinion">رأي</option><option value="statement">بيان</option><option value="correction">تصحيح</option></select></label>
+            <label class="field">اللغة<select name="language"><option value="ar">العربية</option><option value="fr">الفرنسية</option><option value="en">الإنجليزية</option></select></label>
+            <label class="field field-grow">الحدث المرتبط (اختياري)<select name="event_id" id="draft-event-select"><option value="">دون حدث</option></select></label>
+            <label class="field field-grow">نص المسودة<textarea name="body" required minlength="20" maxlength="30000" rows="4" placeholder="اكتب صياغة أصلية، واربط مصادرها بعد الإنشاء..."></textarea></label>
+            <div class="form-actions"><button class="button button-primary" type="submit">إنشاء المسودة</button></div>
+          </form>
+        </article>
+        <div class="content-grid">
+          <article class="surface"><div class="surface-heading"><div><h3>المسودات</h3><p>حالة كل مادة تحريرية</p></div></div><div id="drafts-list" class="run-list"><div class="empty-state">لا توجد مسودات بعد.</div></div></article>
+          <article class="surface"><div class="surface-heading"><div><h3>تفاصيل المسودة</h3><p>المحتوى والمصادر وسجل المراجعة</p></div></div><div id="draft-detail"><div class="empty-state">اختر مسودة لعرض تفاصيلها.</div></div></article>
+        </div>
+        <article class="surface">
+          <div class="surface-heading"><div><h3>إجراءات المسودة المحددة</h3><p>أضف مصدراً، عدّل المسودة، أو أرسلها للمراجعة البشرية.</p></div></div>
+          <form id="draft-edit-form" class="form-grid" hidden>
+            <label class="field field-grow">العنوان<input name="title" required minlength="3" maxlength="240"></label>
+            <label class="field field-grow">النص<textarea name="body" required minlength="20" maxlength="30000" rows="4"></textarea></label>
+            <div class="form-actions"><button class="button button-quiet" type="submit">حفظ التعديلات</button></div>
+          </form>
+          <div class="divider-line"></div>
+          <form id="draft-source-form" class="form-grid" hidden>
+            <label class="field field-grow">الخبر المصدر<select name="article_id" id="draft-article-select" required><option value="">اختر خبراً</option></select></label>
+            <label class="field field-grow">ملاحظة الإسناد<input name="usage_note" maxlength="500" placeholder="المعلومة التي يدعمها هذا المصدر"></label>
+            <div class="form-actions"><button class="button button-quiet" type="submit">ربط المصدر</button></div>
+          </form>
+          <div class="review-actions">
+            <button class="button button-primary" id="submit-draft" type="button" disabled>إرسال للمراجعة</button>
+            <form id="draft-review-form" class="form-grid" hidden>
+              <label class="field">اسم المراجع<input name="reviewer_name" value="محرر محلي" minlength="2" maxlength="100"></label>
+              <label class="field field-grow">ملاحظات المراجعة<input name="notes" maxlength="2000" placeholder="ملاحظات أو أسباب القرار"></label>
+              <button class="button button-quiet" type="submit" data-decision="changes_requested">طلب تعديلات</button>
+              <button class="button button-quiet" type="submit" data-decision="rejected">رفض</button>
+              <button class="button button-primary" type="submit" data-decision="approved">اعتماد</button>
+            </form>
+          </div>
+        </article>
+      </section>
+      <section class="view-panel" data-panel="website">
+        <div class="section-intro"><h2>إدارة الموقع والنشر</h2><p>نشر يدوي للمسودات المعتمدة فقط، مع إمكانية سحب المقال المنشور وتسجيل العملية.</p></div>
+        <article class="surface form-surface">
+          <div class="surface-heading"><div><h3>نشر مسودة معتمدة</h3><p>النشر إجراء صريح؛ لا توجد جدولة أو عملية نشر تلقائي.</p></div><a class="button button-quiet" href="/site" target="_blank" rel="noreferrer">فتح الموقع العام ↗</a></div>
+          <form id="publish-form" class="form-grid">
+            <label class="field field-grow">المسودة المعتمدة<select name="draft_id" id="publish-draft-select" required><option value="">اختر مسودة معتمدة</option></select></label>
+            <label class="field field-grow">الرابط المختصر Slug<input name="slug" required minlength="3" maxlength="180" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="national-news-update"></label>
+            <label class="field field-grow">مقتطف للواجهة الرئيسية<input name="excerpt" maxlength="600" placeholder="ملخص قصير للمقال"></label>
+            <div class="form-actions"><button class="button button-primary" type="submit">نشر المقال الآن</button></div>
+          </form>
+        </article>
+        <article class="surface">
+          <div class="surface-heading"><div><h3>المنشورات وإدارة الحالة</h3><p>المقالات المنشورة أو المسحوبة مؤقتاً من الموقع العام.</p></div></div>
+          <div id="publications-list" class="source-list"><div class="empty-state">لا توجد منشورات بعد.</div></div>
+        </article>
+      </section>
+      <section class="view-panel" data-panel="backups">
+        <div class="section-intro"><h2>النسخ الاحتياطي والاستعادة</h2><p>نسخ SQLite متسقة باستخدام واجهة SQLite Backup، مع نسخة أمان تلقائية قبل أي استعادة.</p></div>
+        <article class="surface form-surface">
+          <div class="surface-heading"><div><h3>إنشاء نسخة احتياطية</h3><p>تُحفظ النسخة محلياً داخل مجلد backups بجانب قاعدة البيانات.</p></div><button class="button button-primary" id="create-backup" type="button">إنشاء نسخة الآن</button></div>
+          <p class="backup-warning">النسخة تحتوي على قاعدة البيانات المحلية بما فيها حساب المدير وسجل التحرير. احتفظ بها في مكان آمن ولا ترفعها إلى مستودع Git.</p>
+        </article>
+        <article class="surface">
+          <div class="surface-heading"><div><h3>النسخ المتاحة</h3><p>الاستعادة تستبدل قاعدة البيانات الحالية. سيتم إنشاء نسخة أمان تلقائية قبل الاستبدال.</p></div></div>
+          <div id="backups-list" class="source-list"><div class="empty-state">لا توجد نسخ احتياطية بعد.</div></div>
+        </article>
+      </section>
+      <section class="view-panel" data-panel="sources">
+        <div class="section-intro"><h2>إدارة المصادر</h2><p>إضافة مصادر RSS، وتوثيق شروط استخدامها. المصادر غير المتحقق منها لا يجمع النظام أخبارها.</p></div>
+        <article class="surface form-surface"><div class="surface-heading"><div><h3>إضافة مصدر جديد</h3><p>لا تضف مصدراً قبل مراجعة شروط الناشر وحقوق الاستخدام.</p></div></div>
+          <form id="source-form" class="form-grid">
+            <label class="field">اسم المصدر<input name="name" required minlength="2" maxlength="160" placeholder="مثال: جريدة..."></label>
+            <label class="field field-grow">رابط RSS/Atom<input name="feed_url" type="url" required placeholder="https://example.com/feed/"></label>
+            <label class="field">اللغة<select name="language"><option value="ar">العربية</option><option value="fr">الفرنسية</option><option value="en">الإنجليزية</option><option value="unknown">غير محددة</option></select></label>
+            <label class="field">تصنيف المصدر<input name="category" value="general" minlength="2" maxlength="80"></label>
+            <label class="field">سياسة الاستخدام<select name="reuse_policy"><option value="unknown">غير متحقق — لا جمع</option><option value="link_only">رابط وبيانات أساسية فقط</option><option value="summary_only">ملخصات قصيرة مسموحة</option><option value="licensed">ترخيص / موافقة مكتوبة</option></select></label>
+            <label class="field field-grow">رابط شروط الناشر<input name="terms_url" type="url" placeholder="https://publisher.example/terms"></label>
+            <label class="field field-grow">ملاحظة التحقق (10 أحرف على الأقل عند الموافقة)<input name="permission_note" maxlength="1000" placeholder="ما الذي تسمح به الشروط؟"></label>
+            <label class="field field-grow">مرجع الموافقة (اختياري)<input name="permission_reference" maxlength="500" placeholder="رقم بريد أو مستند موافقة"></label>
+            <div class="form-actions"><button class="button button-primary" type="submit">حفظ المصدر</button></div>
+          </form>
+        </article>
+        <article class="surface"><div class="surface-heading"><div><h3>المصادر المسجلة</h3><p>الحالة الحالية لكل مصدر</p></div><span id="source-count" class="count-chip">0</span></div><div id="sources-list" class="source-list"><div class="empty-state">لم تتم إضافة مصادر.</div></div></article>
+      </section>
+      <section class="view-panel" data-panel="categories">
+        <div class="section-intro"><h2>التصنيفات التحريرية</h2><p>تصنيفات عربية قابلة للتعديل. إسناد التصنيف إلى الخبر يتم يدوياً.</p></div>
+        <article class="surface form-surface"><div class="surface-heading"><div><h3>إنشاء تصنيف</h3><p>استخدم slug إنجليزياً صغير الأحرف لاستخدامه في الفلاتر.</p></div></div>
+          <form id="category-form" class="form-grid">
+            <label class="field">اسم التصنيف<input name="name" required minlength="2" maxlength="100" placeholder="مثال: الطاقة"></label>
+            <label class="field">Slug<input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="energy"></label>
+            <label class="field field-grow">وصف مختصر<input name="description" maxlength="500" placeholder="وصف يساعد المحرر على اختيار التصنيف"></label>
+            <div class="form-actions"><button class="button button-primary" type="submit">إضافة التصنيف</button></div>
+          </form>
+        </article>
+        <article class="surface"><div class="surface-heading"><div><h3>قائمة التصنيفات</h3><p>يمكنك تعديل الاسم أو أرشفة التصنيف دون حذف الأخبار.</p></div></div><div class="table-wrap"><table><thead><tr><th>الاسم</th><th>Slug</th><th>عدد الأخبار</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="categories-body"><tr><td colspan="5" class="empty-cell">جارٍ التحميل...</td></tr></tbody></table></div></article>
+      </section>
+      <section class="view-panel" data-panel="checker">
+        <div class="section-intro"><h2>فاحص RSS / Atom</h2><p>فحص يدوي محدود للمضيفين المدرجين في قائمة السماح. الفحص لا يضيف المصدر ولا يجمع المقالات.</p></div>
+        <article class="surface form-surface"><div class="surface-heading"><div><h3>فحص رابط مرشح</h3><p>GET فقط، تحويلات محدودة، وحد استجابة 2 MiB.</p></div><span class="status-label">فحص metadata فقط</span></div>
+          <form id="checker-form" class="checker-form"><label class="field field-grow">رابط الخلاصة<input name="url" type="url" required placeholder="https://www.tsa-algerie.com/feed/"></label><button class="button button-primary" type="submit">فحص الرابط</button></form>
+          <div id="checker-result" class="checker-result" hidden></div>
+        </article>
+        <article class="surface"><div class="surface-heading"><div><h3>سجل الفحوصات</h3><p>نتائج الفحوصات السابقة وأسباب الفشل.</p></div></div><div id="checks-list" class="check-list"><div class="empty-state">لا توجد فحوصات بعد.</div></div></article>
+      </section>
+      <footer class="page-footer"><span>DZ MEDIA — News Radar MVP</span><span>نسخة محلية تجريبية · لا نشر تلقائي</span></footer>
+    </main>
+  </div>
+  <div id="auth-overlay" class="auth-overlay" hidden>
+    <div class="auth-card">
+      <div class="brand-mark auth-mark">DZ</div>
+      <p class="eyebrow">DZ MEDIA / ADMIN ACCESS</p>
+      <h2 id="auth-title">تسجيل الدخول</h2>
+      <p id="auth-message">أدخل بيانات حساب المدير المحلي.</p>
+      <form id="auth-form">
+        <label class="field">اسم المستخدم<input name="username" required minlength="3" maxlength="40" value="admin" autocomplete="username"></label>
+        <label class="field">كلمة المرور<input name="password" type="password" required maxlength="128" autocomplete="current-password"></label>
+        <button class="button button-primary" id="auth-submit" type="submit">دخول</button>
+      </form>
+      <small>حساب مدير محلي واحد · الجلسة تنتهي تلقائياً</small>
+    </div>
+  </div>
+</body>
+</html>

@@ -40,11 +40,23 @@
 - content_hash
 - raw_metadata_json
 - status
+- category_id (اختياري، FK إلى categories)
 
 قيود مهمة:
 - unique على canonical_url عند توفره.
 - unique مركب مناسب لـ source_id + external_id عند توفر external_id.
 - لا تعتمد إزالة التكرار على العنوان وحده.
+
+### feed_checks
+- id
+- checked_at
+- url / final_url
+- status_code / content_type / feed_type
+- channel title / feed link
+- item_count / latest_published_at
+- ok / reason
+
+يسجل فحص الخلاصة metadata ونتيجته فقط، ولا يخزن عناوين المقالات أو ملخصاتها أو نصوصها.
 
 ### news_events
 - id
@@ -53,18 +65,26 @@
 - first_seen_at
 - last_seen_at
 - status
+- created_at / updated_at
 
-### event_sources
+### event_articles
 - event_id
 - article_id
-- relation_type
+- relation_type: independent / syndicated / official_statement / context
 - match_reason
+- added_at
 
-### categories / tags
+في MVP، ربط الخبر بالحدث قرار تحريري يدوي. يُحسب عدد المصادر المستقلة فقط من الروابط التي صنفها المحرر صراحةً على أنها independent، مع احتساب المصدر مرة واحدة مهما تعددت مقالاته. لا توجد مطابقة أحداث آلية بعد.
+
+### categories
 - id
-- name
-- slug
-- parent_id اختياري
+- name (Arabic display name)
+- slug (stable URL/API key)
+- description
+- is_active
+- created_at / updated_at
+
+في News Radar MVP، يحتوي كل مقال مصدر على category_id اختياري واحد. التصنيف يدوي وقابل للتعديل؛ لا يدّعي النظام تصنيفاً آلياً في هذه المرحلة. يمكن لاحقاً إضافة tags متعددة مستقلة عن التصنيف الأساسي.
 
 ### entities
 - id
@@ -84,21 +104,68 @@
 - body
 - content_type
 - language
-- status
+- status (draft / needs_review / needs_changes / approved / rejected)
 - created_at / updated_at
 
 ### draft_sources
 - draft_id
 - article_id
 - usage_note
+- added_at
 
 ### editorial_reviews
 - id
 - draft_id
-- reviewer_id
+- reviewer_name
 - decision
 - notes
 - reviewed_at
+
+### editorial_draft_revisions
+- id
+- draft_id
+- title
+- body
+- content_type
+- language
+- status
+- saved_at
+
+### published_posts
+- id
+- draft_id (unique FK)
+- slug (unique)
+- title / excerpt / body snapshot
+- content_type / language
+- status (published / unpublished)
+- published_at
+- created_at / updated_at
+
+### Backup files
+- SQLite snapshot files named `dz-media-YYYYMMDD-HHMMSS-xxxxxxxx.sqlite3` stored in a local backups directory.
+- No backup metadata table; the file itself is checked with `PRAGMA integrity_check`.
+
+### ai_runs
+- id
+- task
+- model
+- status / http_status
+- article_count
+- input_chars / output_chars
+- error_code
+- created_at
+
+لا تُحفظ نصوص prompts أو model outputs في سجل الاستخدام.
+
+### publication_logs
+- id
+- published_post_id
+- action (published / unpublished / republished)
+- status
+- details_json
+- created_at
+
+تُحفظ نسخة النص السابق قبل كل تعديل على المسودة القابلة للتحرير.
 
 ### published_posts
 - id

@@ -1,0 +1,16 @@
+[package]
+name = "dz-media-desktop"
+version = "0.1.0"
+description = "DZ MEDIA local desktop application"
+authors = ["DZ MEDIA"]
+edition = "2021"
+rust-version = "1.94"
+build = "build.rs"
+
+[build-dependencies]
+tauri-build = { version = "2" }
+
+[dependencies]
+tauri = { version = "2" }
+tauri-plugin-shell = "2"
+url = "2"

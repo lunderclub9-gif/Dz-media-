@@ -1,0 +1,46 @@
+name: News Radar tests
+
+on:
+  push:
+    paths:
+      - "services/news-radar/**"
+      - ".github/workflows/news-radar-tests.yml"
+  pull_request:
+    paths:
+      - "services/news-radar/**"
+      - ".github/workflows/news-radar-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: services/news-radar
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/news-radar/pyproject.toml
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Check dashboard JavaScript syntax
+        run: node --check src/dz_news_radar/static/app.js
+      - name: Check public site JavaScript syntax
+        run: |
+          node --check src/dz_news_radar/public/site.js
+          node --check src/dz_news_radar/public/article.js
+      - name: Run tests
+        run: pytest -q
