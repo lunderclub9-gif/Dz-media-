@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, HttpUrl, field_validator
 
@@ -126,3 +126,15 @@ class PublishDraftRequest(BaseModel):
     draft_id: int = Field(ge=1)
     slug: str = Field(min_length=3, max_length=180, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     excerpt: str | None = Field(default=None, max_length=600)
+
+
+class AISummarizeRequest(BaseModel):
+    article_ids: list[Annotated[int, Field(ge=1)]] = Field(min_length=1, max_length=5)
+    language: Literal["ar", "fr", "en"] = "ar"
+
+
+class AIDraftRequest(BaseModel):
+    article_ids: list[Annotated[int, Field(ge=1)]] = Field(min_length=1, max_length=5)
+    content_type: Literal["news", "analysis", "opinion", "statement", "correction"] = "news"
+    language: Literal["ar", "fr", "en"] = "ar"
+    instruction: str = Field(default="", max_length=2000)
