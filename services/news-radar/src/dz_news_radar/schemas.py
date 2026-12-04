@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, HttpUrl, field_validator
+from pydantic import BaseModel, Field, HttpUrl, field_validator, model_validator
 
 
 class SourceCreate(BaseModel):
@@ -8,17 +8,41 @@ class SourceCreate(BaseModel):
     feed_url: HttpUrl
     language: str = Field(default="unknown", min_length=2, max_length=12)
     category: str = Field(default="general", min_length=2, max_length=80)
+    reuse_policy: Literal["unknown", "link_only", "summary_only", "licensed"] = "unknown"
+    terms_url: HttpUrl | None = None
+    permission_note: str | None = Field(default=None, max_length=1000)
+    permission_reference: str | None = Field(default=None, max_length=500)
 
-    @field_validator("feed_url")
+    @field_validator("feed_url", "terms_url")
     @classmethod
-    def require_http_scheme(cls, value: HttpUrl) -> HttpUrl:
-        if value.scheme not in {"http", "https"}:
-            raise ValueError("Only HTTP(S) feed URLs are supported")
+    def require_http_scheme(cls, value: HttpUrl | None) -> HttpUrl | None:
+        if value is not None and value.scheme not in {"http", "https"}:
+            raise ValueError("Only HTTP(S) URLs are supported")
         return value
+
+    @model_validator(mode="after")
+    def require_permission_basis(self):
+        if self.reuse_policy != "unknown":
+            if not self.permission_note or len(self.permission_note.strip()) < 10:
+                raise ValueError("A permission note of at least 10 characters is required")
+            if self.terms_url is None and not self.permission_reference:
+                raise ValueError("A terms URL or permission reference is required")
+        return self
 
 
 class SourceUpdate(BaseModel):
-    enabled: bool
+    enabled: bool | None = None
+    reuse_policy: Literal["unknown", "link_only", "summary_only", "licensed"] | None = None
+    terms_url: HttpUrl | None = None
+    permission_note: str | None = Field(default=None, max_length=1000)
+    permission_reference: str | None = Field(default=None, max_length=500)
+
+    @field_validator("terms_url")
+    @classmethod
+    def require_http_scheme(cls, value: HttpUrl | None) -> HttpUrl | None:
+        if value is not None and value.scheme not in {"http", "https"}:
+            raise ValueError("Only HTTP(S) URLs are supported")
+        return value
 
 
 class SourceRead(BaseModel):
@@ -28,6 +52,11 @@ class SourceRead(BaseModel):
     language: str
     category: str
     enabled: bool
+    reuse_policy: str
+    terms_url: str | None
+    permission_note: str | None
+    permission_reference: str | None
+    permission_verified_at: str | None
     last_fetched_at: str | None
     last_error: str | None
     created_at: str
