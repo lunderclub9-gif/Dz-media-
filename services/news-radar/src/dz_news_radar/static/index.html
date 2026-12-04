@@ -22,6 +22,7 @@
         <button class="nav-link" data-view="events"><span>◉</span> الأحداث</button>
         <button class="nav-link" data-view="editorial"><span>✎</span> التحرير والمراجعة</button>
         <button class="nav-link" data-view="website"><span>▣</span> إدارة الموقع</button>
+        <button class="nav-link" data-view="backups"><span>◴</span> النسخ الاحتياطي</button>
         <button class="nav-link" data-view="sources"><span>◎</span> المصادر</button>
         <button class="nav-link" data-view="categories"><span>▦</span> التصنيفات</button>
         <button class="nav-link" data-view="checker"><span>⌁</span> فاحص RSS</button>
@@ -157,6 +158,17 @@
         <article class="surface">
           <div class="surface-heading"><div><h3>المنشورات وإدارة الحالة</h3><p>المقالات المنشورة أو المسحوبة مؤقتاً من الموقع العام.</p></div></div>
           <div id="publications-list" class="source-list"><div class="empty-state">لا توجد منشورات بعد.</div></div>
+        </article>
+      </section>
+      <section class="view-panel" data-panel="backups">
+        <div class="section-intro"><h2>النسخ الاحتياطي والاستعادة</h2><p>نسخ SQLite متسقة باستخدام واجهة SQLite Backup، مع نسخة أمان تلقائية قبل أي استعادة.</p></div>
+        <article class="surface form-surface">
+          <div class="surface-heading"><div><h3>إنشاء نسخة احتياطية</h3><p>تُحفظ النسخة محلياً داخل مجلد backups بجانب قاعدة البيانات.</p></div><button class="button button-primary" id="create-backup" type="button">إنشاء نسخة الآن</button></div>
+          <p class="backup-warning">النسخة تحتوي على قاعدة البيانات المحلية بما فيها حساب المدير وسجل التحرير. احتفظ بها في مكان آمن ولا ترفعها إلى مستودع Git.</p>
+        </article>
+        <article class="surface">
+          <div class="surface-heading"><div><h3>النسخ المتاحة</h3><p>الاستعادة تستبدل قاعدة البيانات الحالية. سيتم إنشاء نسخة أمان تلقائية قبل الاستبدال.</p></div></div>
+          <div id="backups-list" class="source-list"><div class="empty-state">لا توجد نسخ احتياطية بعد.</div></div>
         </article>
       </section>
       <section class="view-panel" data-panel="sources">
