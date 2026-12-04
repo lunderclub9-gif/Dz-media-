@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import json
 from datetime import date
 from pathlib import Path
 from typing import Literal
@@ -14,11 +15,12 @@ from .database import connect, initialize_database
 from .ingestion import run_ingestion
 from .normalization import utc_now
 from .feed_checker import check_feed
-from .schemas import ArticleCategoryUpdate, ArticleRead, CategoryCreate, CategoryUpdate, DraftCreate, DraftReviewCreate, DraftSourceCreate, DraftUpdate, EventArticleCreate, EventCreate, EventUpdate, FeedCheckRequest, IngestionResult, SourceCreate, SourceRead, SourceUpdate
+from .schemas import ArticleCategoryUpdate, ArticleRead, CategoryCreate, CategoryUpdate, DraftCreate, DraftReviewCreate, DraftSourceCreate, DraftUpdate, EventArticleCreate, EventCreate, EventUpdate, FeedCheckRequest, IngestionResult, PublishDraftRequest, SourceCreate, SourceRead, SourceUpdate
 
 
 settings = get_settings()
 STATIC_DIR = Path(__file__).parent / "static"
+PUBLIC_DIR = Path(__file__).parent / "public"
 
 
 @asynccontextmanager
@@ -36,16 +38,34 @@ app = FastAPI(
 
 
 app.mount("/assets", StaticFiles(directory=STATIC_DIR), name="assets")
+app.mount("/site-assets", StaticFiles(directory=PUBLIC_DIR), name="site-assets")
 
 
 @app.get("/", include_in_schema=False)
 def root():
-    return RedirectResponse(url="/dashboard")
+    return RedirectResponse(url="/site")
 
 
 @app.get("/dashboard", include_in_schema=False)
 def dashboard():
     return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/site", include_in_schema=False)
+def public_home():
+    return FileResponse(PUBLIC_DIR / "index.html")
+
+
+@app.get("/news/{slug}", include_in_schema=False)
+def public_article_page(slug: str):
+    with connect(settings.database_path) as connection:
+        exists = connection.execute(
+            "SELECT id FROM published_posts WHERE slug = ? AND status = 'published'",
+            (slug,),
+        ).fetchone()
+    if exists is None:
+        raise HTTPException(status_code=404, detail="Published article not found")
+    return FileResponse(PUBLIC_DIR / "article.html")
 
 
 @app.get("/api/health")
@@ -167,6 +187,167 @@ def _draft_detail(connection, draft_id: int):
         "reviews": [dict(row) for row in reviews],
         "revisions": [dict(row) for row in revisions],
     }
+
+
+@app.get("/api/public/articles")
+def list_public_articles(limit: int = Query(default=20, ge=1, le=100), offset: int = Query(default=0, ge=0, le=1000000)):
+    with connect(settings.database_path) as connection:
+        rows = connection.execute(
+            """
+            SELECT id, slug, title, excerpt, content_type, language, published_at
+            FROM published_posts
+            WHERE status = 'published'
+            ORDER BY published_at DESC, id DESC
+            LIMIT ? OFFSET ?
+            """,
+            (limit, offset),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+@app.get("/api/public/articles/{slug}")
+def get_public_article(slug: str):
+    with connect(settings.database_path) as connection:
+        post = connection.execute(
+            "SELECT * FROM published_posts WHERE slug = ? AND status = 'published'",
+            (slug,),
+        ).fetchone()
+        if post is None:
+            raise HTTPException(status_code=404, detail="Published article not found")
+        sources = connection.execute(
+            """
+            SELECT articles.title, articles.canonical_url, sources.name AS source_name,
+                   draft_sources.usage_note
+            FROM draft_sources
+            JOIN articles ON articles.id = draft_sources.article_id
+            JOIN sources ON sources.id = articles.source_id
+            WHERE draft_sources.draft_id = ?
+            ORDER BY sources.name COLLATE NOCASE
+            """,
+            (post["draft_id"],),
+        ).fetchall()
+    return dict(post) | {"sources": [dict(row) for row in sources]}
+
+
+@app.get("/api/publications")
+def list_publications(status: Literal["published", "unpublished"] | None = Query(default=None)):
+    where = "WHERE published_posts.status = ?" if status else ""
+    params = [status] if status else []
+    with connect(settings.database_path) as connection:
+        rows = connection.execute(
+            f"""
+            SELECT published_posts.*,
+                   (SELECT COUNT(*) FROM draft_sources WHERE draft_sources.draft_id = published_posts.draft_id) AS source_count
+            FROM published_posts
+            {where}
+            ORDER BY published_posts.updated_at DESC, published_posts.id DESC
+            """,
+            params,
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+@app.post("/api/publications", status_code=201)
+def publish_approved_draft(payload: PublishDraftRequest):
+    now = utc_now()
+    with connect(settings.database_path) as connection:
+        draft = connection.execute(
+            "SELECT * FROM editorial_drafts WHERE id = ?", (payload.draft_id,)
+        ).fetchone()
+        if draft is None:
+            raise HTTPException(status_code=404, detail="Draft not found")
+        if draft["status"] != "approved":
+            raise HTTPException(status_code=409, detail="Only an approved draft can be published")
+        source_count = connection.execute(
+            "SELECT COUNT(*) FROM draft_sources WHERE draft_id = ?", (payload.draft_id,)
+        ).fetchone()[0]
+        if source_count == 0:
+            raise HTTPException(status_code=422, detail="A published article must retain at least one source")
+        try:
+            cursor = connection.execute(
+                """
+                INSERT INTO published_posts
+                (draft_id, slug, title, excerpt, body, content_type, language, status, published_at, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?)
+                """,
+                (
+                    payload.draft_id, payload.slug, draft["title"], payload.excerpt,
+                    draft["body"], draft["content_type"], draft["language"], now, now, now,
+                ),
+            )
+        except Exception as exc:
+            if "UNIQUE constraint failed" in str(exc):
+                raise HTTPException(status_code=409, detail="This draft or slug has already been published") from exc
+            raise
+        post = connection.execute(
+            "SELECT * FROM published_posts WHERE id = ?", (cursor.lastrowid,)
+        ).fetchone()
+        connection.execute(
+            """
+            INSERT INTO publication_logs(published_post_id, action, status, details_json, created_at)
+            VALUES (?, 'published', 'success', ?, ?)
+            """,
+            (cursor.lastrowid, json.dumps({"draft_id": payload.draft_id, "slug": payload.slug}, ensure_ascii=False), now),
+        )
+    return dict(post)
+
+
+@app.post("/api/publications/{post_id}/unpublish")
+def unpublish_post(post_id: int):
+    now = utc_now()
+    with connect(settings.database_path) as connection:
+        post = connection.execute("SELECT status FROM published_posts WHERE id = ?", (post_id,)).fetchone()
+        if post is None:
+            raise HTTPException(status_code=404, detail="Publication not found")
+        if post["status"] != "published":
+            raise HTTPException(status_code=409, detail="Publication is already unpublished")
+        connection.execute(
+            "UPDATE published_posts SET status = 'unpublished', updated_at = ? WHERE id = ?",
+            (now, post_id),
+        )
+        connection.execute(
+            """
+            INSERT INTO publication_logs(published_post_id, action, status, details_json, created_at)
+            VALUES (?, 'unpublished', 'success', '{}', ?)
+            """,
+            (post_id, now),
+        )
+        return dict(connection.execute("SELECT * FROM published_posts WHERE id = ?", (post_id,)).fetchone())
+
+
+@app.post("/api/publications/{post_id}/republish")
+def republish_post(post_id: int):
+    now = utc_now()
+    with connect(settings.database_path) as connection:
+        post = connection.execute("SELECT status FROM published_posts WHERE id = ?", (post_id,)).fetchone()
+        if post is None:
+            raise HTTPException(status_code=404, detail="Publication not found")
+        if post["status"] != "unpublished":
+            raise HTTPException(status_code=409, detail="Publication is already published")
+        connection.execute(
+            "UPDATE published_posts SET status = 'published', published_at = ?, updated_at = ? WHERE id = ?",
+            (now, now, post_id),
+        )
+        connection.execute(
+            """
+            INSERT INTO publication_logs(published_post_id, action, status, details_json, created_at)
+            VALUES (?, 'republished', 'success', '{}', ?)
+            """,
+            (post_id, now),
+        )
+        return dict(connection.execute("SELECT * FROM published_posts WHERE id = ?", (post_id,)).fetchone())
+
+
+@app.get("/api/publications/{post_id}/logs")
+def publication_logs(post_id: int):
+    with connect(settings.database_path) as connection:
+        if connection.execute("SELECT id FROM published_posts WHERE id = ?", (post_id,)).fetchone() is None:
+            raise HTTPException(status_code=404, detail="Publication not found")
+        rows = connection.execute(
+            "SELECT * FROM publication_logs WHERE published_post_id = ? ORDER BY id DESC",
+            (post_id,),
+        ).fetchall()
+    return [dict(row) for row in rows]
 
 
 @app.get("/api/drafts")
