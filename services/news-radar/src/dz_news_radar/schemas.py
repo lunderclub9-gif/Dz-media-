@@ -152,3 +152,18 @@ class AIDraftRequest(BaseModel):
         if len(set(value)) != len(value):
             raise ValueError("article_ids must be unique")
         return value
+
+
+class AuthSetupRequest(BaseModel):
+    username: str = Field(min_length=3, max_length=40, pattern=r"^[A-Za-z0-9._-]+$")
+    password: str = Field(min_length=12, max_length=128)
+
+
+class AuthLoginRequest(BaseModel):
+    username: str = Field(min_length=3, max_length=40)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class AuthChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=12, max_length=128)
