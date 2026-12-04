@@ -1,0 +1,29 @@
+from fastapi.testclient import TestClient
+
+from dz_news_radar.config import Settings
+
+
+def test_dashboard_and_static_assets_are_served(tmp_path, monkeypatch):
+    import dz_news_radar.main as main
+
+    monkeypatch.setattr(
+        main,
+        "settings",
+        Settings(database_path=tmp_path / "dashboard.sqlite3", request_timeout=5, max_entries_per_feed=10),
+    )
+
+    with TestClient(main.app) as client:
+        home = client.get("/")
+        dashboard = client.get("/dashboard")
+        script = client.get("/assets/app.js")
+        styles = client.get("/assets/styles.css")
+
+    assert home.status_code == 200
+    assert home.url.path == "/dashboard"
+    assert dashboard.status_code == 200
+    assert 'lang="ar" dir="rtl"' in dashboard.text
+    assert "مركز إدارة الأخبار" in dashboard.text
+    assert script.status_code == 200
+    assert "api" in script.text
+    assert styles.status_code == 200
+    assert "grid-template-columns" in styles.text
