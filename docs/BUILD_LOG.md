@@ -132,3 +132,27 @@
 - services/news-radar/README.md
 - .github/workflows/news-radar-tests.yml
 
+
+
+## الدفعة الثامنة — Event Intelligence يدوي
+- إنشاء news_events وevent_articles مع علاقات independent / syndicated / official_statement / context.
+- API لإنشاء الحدث وتعديله وعرض قائمة التغطيات وربط الأخبار وفصلها.
+- ترتيب التغطيات زمنياً.
+- احتساب independent_source_count من المصادر المختلفة التي صنفها المحرر فقط كـ independent، مع عدم تكرار المصدر نفسه.
+- لوحة التحكم تعرض الأحداث وتسمح بإنشائها وربط الأخبار وتغيير الحالة وعرض التغطيات.
+- لا يوجد clustering آلي؛ التجميع يدوي لتجنب دمج أحداث مختلفة.
+- GitHub Actions run **47396068639**: Ubuntu وWindows SUCCESS، **47 passed لكل نظام**، ونجح فحص JavaScript.
+
+## الدفعة التاسعة — Editorial Workspace ومراجعة بشرية
+- إنشاء editorial_drafts وdraft_sources وeditorial_reviews.
+- API لإنشاء المسودة وربطها بحدث ومقالات مصدر، وتعديلها، وإرسالها للمراجعة، واعتمادها أو رفضها أو طلب تعديلات.
+- لا يمكن إرسال مسودة للمراجعة دون مصدر واحد على الأقل.
+- الحالات: draft / needs_review / needs_changes / approved / rejected.
+- سجل قرارات المراجعة append-only.
+- لا يؤدي الاعتماد إلى النشر؛ لا توجد ميزة نشر.
+- واجهة التحرير تعرض المسودات ومصادرها وسجل المراجعة، وتسمح بالتعديل وربط المصدر وإرسال المسودة والمراجعة.
+- أضيف editorial_draft_revisions لحفظ نسخة النص السابقة قبل كل تعديل، وتظهر النسخ السابقة في الواجهة.
+- لا يوجد توليد AI أو تلخيص تلقائي في هذه الدفعة؛ الصياغة بشرية يدوياً.
+- GitHub Actions run **47396409449** قبل إضافة سجل النسخ: Ubuntu وWindows SUCCESS، **52 passed لكل نظام**، ونجح فحص JavaScript.
+- CI بعد إضافة سجل النسخ والاختبار المحدث: run **47396733343** queued وقت التوثيق؛ لا نعلن نجاحه قبل ظهور النتيجة.
+
