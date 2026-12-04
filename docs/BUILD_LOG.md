@@ -156,3 +156,30 @@
 - GitHub Actions run **47396409449** قبل إضافة سجل النسخ: Ubuntu وWindows SUCCESS، **52 passed لكل نظام**، ونجح فحص JavaScript.
 - GitHub Actions run **47396733343** بعد إضافة سجل النسخ: SUCCESS على Ubuntu وWindows، **52 passed, 1 warning** لكل نظام، ونجح node --check على النظامين.
 
+
+
+## الدفعة العاشرة — الموقع العام وإدارة النشر اليدوي (Ubuntu CI ناجح؛ Windows قيد التحقق)
+### ما أضيف
+- موقع عام عربي RTL على /site، والجذر / يحوّل إلى الموقع العام.
+- صفحة مقال /news/{slug} تعرض فقط المقالات المنشورة.
+- API عام: GET /api/public/articles وGET /api/public/articles/{slug}.
+- جدول published_posts يحفظ snapshot مستقلاً من المسودة المعتمدة.
+- جدول publication_logs يسجل النشر والسحب وإعادة النشر.
+- POST /api/publications لا يقبل إلا مسودة approved ولها مصدر واحد على الأقل.
+- POST /api/publications/{id}/unpublish و/republish.
+- GET /api/publications وGET /api/publications/{id}/logs للإدارة والتدقيق.
+- لوحة الإدارة تتضمن إدارة الموقع: اختيار مسودة معتمدة، تحديد slug ومقتطف، النشر الصريح، السحب وإعادة النشر.
+- الموقع العام لا يعرض المسودات أو المواد المرفوضة أو غير المنشورة.
+- روابط المصادر الأصلية تظهر أسفل المقال المنشور.
+- أضيفت ملفات public HTML/CSS/JS إلى حزمة Python.
+
+### التحقق
+- GitHub Actions run **47397325190**: Ubuntu SUCCESS، **57 passed, 1 warning in 1.62s**، وفحص JavaScript للوحة والموقع العام نجح.
+- Windows runner اجتاز تثبيت الحزم وفحص JavaScript ويجري pytest؛ لم تظهر النتيجة النهائية بعد.
+- التغيير اللاحق لوسم meta description والتوثيق لا يغير منطق Python؛ لكن يلزم متابعة نتيجة Windows.
+
+### القيود
+- النشر يدوي فقط؛ لا جدولة ولا نشر اجتماعي.
+- لا مصادقة ولا حسابات محررين حقيقية؛ التشغيل محلي فقط.
+- لا sitemap أو RSS عام أو صفحات كاتب/مصدر أو إدارة صور.
+- لا نشر على استضافة عامة حتى الآن.
