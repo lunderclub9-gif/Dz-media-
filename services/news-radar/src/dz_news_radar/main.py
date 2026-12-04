@@ -1205,6 +1205,11 @@ def update_source(source_id: int, payload: SourceUpdate):
                 "UPDATE sources SET " + assignments + " WHERE id = ?",
                 [*changes.values(), source_id],
             )
+        if permission_changed and new_policy in {"unknown", "link_only"}:
+            connection.execute(
+                "UPDATE articles SET summary = NULL WHERE source_id = ?",
+                (source_id,),
+            )
         if permission_changed:
             connection.execute(
                 """
