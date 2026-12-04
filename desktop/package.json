@@ -1,0 +1,14 @@
+{
+  "name": "dz-media-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "DZ MEDIA local Windows desktop shell",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0"
+  }
+}
