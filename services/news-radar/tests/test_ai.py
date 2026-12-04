@@ -19,7 +19,7 @@ def client(tmp_path, monkeypatch):
     with TestClient(main.app) as test_client:
         with connect(db) as connection:
             source = connection.execute(
-                "INSERT INTO sources(name, feed_url, language, category, created_at) VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO sources(name, feed_url, language, category, created_at, reuse_policy, terms_url, permission_note) VALUES (?, ?, ?, ?, ?, 'summary_only', 'https://ai-source.test/terms', 'Test fixture permission basis')",
                 ("AI source", "https://ai-source.test/feed.xml", "ar", "general", utc_now()),
             ).lastrowid
             connection.execute(
