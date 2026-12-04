@@ -207,3 +207,28 @@ def test_link_only_source_does_not_store_rss_description(client, monkeypatch):
     with connect(db) as connection:
         article = connection.execute("SELECT summary FROM articles WHERE title = ?", ("Link only headline",)).fetchone()
     assert article["summary"] is None
+
+
+def test_unverified_source_cannot_be_linked_to_editorial_draft(client):
+    test_client, db, _ = client
+    source = test_client.post(
+        "/api/sources",
+        json={"name": "Unknown citation", "feed_url": "https://unknown-citation.test/feed.xml"},
+    ).json()
+    with connect(db) as connection:
+        connection.execute(
+            """
+            INSERT INTO articles(source_id, canonical_url, title, discovered_at, language, content_hash)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (source["id"], "https://unknown-citation.test/story", "Unknown citation title", utc_now(), "ar", "unknown-citation-hash"),
+        )
+    draft = test_client.post(
+        "/api/drafts",
+        json={"title": "مسودة اختبار", "body": "هذه مسودة طويلة بما يكفي لاختبار بوابة المصدر قبل المراجعة."},
+    ).json()
+    response = test_client.post(
+        f"/api/drafts/{draft['id']}/sources",
+        json={"article_id": 2, "usage_note": "مصدر غير متحقق"},
+    )
+    assert response.status_code == 403
