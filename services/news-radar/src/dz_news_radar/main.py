@@ -13,7 +13,7 @@ from .database import connect, initialize_database
 from .ingestion import run_ingestion
 from .normalization import utc_now
 from .feed_checker import check_feed
-from .schemas import ArticleRead, FeedCheckRequest, IngestionResult, SourceCreate, SourceRead, SourceUpdate
+from .schemas import ArticleCategoryUpdate, ArticleRead, CategoryCreate, CategoryUpdate, FeedCheckRequest, IngestionResult, SourceCreate, SourceRead, SourceUpdate
 
 
 settings = get_settings()
@@ -44,6 +44,80 @@ def health():
         source_count = connection.execute("SELECT COUNT(*) FROM sources").fetchone()[0]
         article_count = connection.execute("SELECT COUNT(*) FROM articles").fetchone()[0]
     return {"status": "ok", "service": "dz-news-radar", "sources": source_count, "articles": article_count}
+
+
+@app.get("/api/categories")
+def list_categories(include_inactive: bool = False):
+    with connect(settings.database_path) as connection:
+        where = "" if include_inactive else "WHERE categories.is_active = 1"
+        rows = connection.execute(
+            f"""
+            SELECT categories.*, COUNT(articles.id) AS article_count
+            FROM categories
+            LEFT JOIN articles ON articles.category_id = categories.id
+            {where}
+            GROUP BY categories.id
+            ORDER BY categories.name COLLATE NOCASE
+            """
+        ).fetchall()
+    return [dict(row) | {"is_active": bool(row["is_active"])} for row in rows]
+
+
+@app.post("/api/categories", status_code=201)
+def create_category(payload: CategoryCreate):
+    now = utc_now()
+    with connect(settings.database_path) as connection:
+        try:
+            cursor = connection.execute(
+                "INSERT INTO categories(name, slug, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+                (payload.name.strip(), payload.slug, payload.description, now, now),
+            )
+        except Exception as exc:
+            if "UNIQUE constraint failed" in str(exc):
+                raise HTTPException(status_code=409, detail="Category slug already exists") from exc
+            raise
+        row = connection.execute(
+            "SELECT *, 0 AS article_count FROM categories WHERE id = ?", (cursor.lastrowid,)
+        ).fetchone()
+    return dict(row) | {"is_active": bool(row["is_active"])}
+
+
+@app.patch("/api/categories/{category_id}")
+def update_category(category_id: int, payload: CategoryUpdate):
+    changes = payload.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(status_code=422, detail="At least one category field is required")
+    if any(field in changes and changes[field] is None for field in ("name", "slug", "is_active")):
+        raise HTTPException(status_code=422, detail="name, slug, and is_active cannot be null")
+    if "name" in changes:
+        changes["name"] = changes["name"].strip()
+    changes["updated_at"] = utc_now()
+    assignments = ", ".join(f"{field} = ?" for field in changes)
+    values = [
+        int(value) if field == "is_active" else value
+        for field, value in changes.items()
+    ]
+    with connect(settings.database_path) as connection:
+        try:
+            cursor = connection.execute(
+                f"UPDATE categories SET {assignments} WHERE id = ?",
+                [*values, category_id],
+            )
+        except Exception as exc:
+            if "UNIQUE constraint failed" in str(exc):
+                raise HTTPException(status_code=409, detail="Category slug already exists") from exc
+            raise
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Category not found")
+        row = connection.execute(
+            """
+            SELECT categories.*,
+                   (SELECT COUNT(*) FROM articles WHERE articles.category_id = categories.id) AS article_count
+            FROM categories WHERE id = ?
+            """,
+            (category_id,),
+        ).fetchone()
+    return dict(row) | {"is_active": bool(row["is_active"])}
 
 
 @app.get("/api/sources", response_model=list[SourceRead])
@@ -111,7 +185,7 @@ def list_articles(
         conditions.append("articles.source_id = ?")
         params.append(source_id)
     if category:
-        conditions.append("sources.category = ?")
+        conditions.append("COALESCE(categories.slug, sources.category) = ?")
         params.append(category.strip().casefold())
     if language:
         conditions.append("articles.language = ?")
@@ -134,6 +208,7 @@ def list_articles(
             f"""
             SELECT COUNT(*)
             FROM articles JOIN sources ON sources.id = articles.source_id
+            LEFT JOIN categories ON categories.id = articles.category_id
             WHERE {where_sql}
             """,
             params,
@@ -153,6 +228,35 @@ def list_articles(
     response.headers["X-Page-Limit"] = str(limit)
     response.headers["X-Page-Offset"] = str(offset)
     return [dict(row) for row in rows]
+
+
+@app.patch("/api/articles/{article_id}/category")
+def assign_article_category(article_id: int, payload: ArticleCategoryUpdate):
+    with connect(settings.database_path) as connection:
+        article = connection.execute("SELECT id FROM articles WHERE id = ?", (article_id,)).fetchone()
+        if article is None:
+            raise HTTPException(status_code=404, detail="Article not found")
+        if payload.category_id is not None:
+            category = connection.execute(
+                "SELECT id FROM categories WHERE id = ? AND is_active = 1",
+                (payload.category_id,),
+            ).fetchone()
+            if category is None:
+                raise HTTPException(status_code=404, detail="Active category not found")
+        connection.execute(
+            "UPDATE articles SET category_id = ? WHERE id = ?",
+            (payload.category_id, article_id),
+        )
+        row = connection.execute(
+            """
+            SELECT articles.id, articles.category_id,
+                   categories.name AS category_name, categories.slug AS category_slug
+            FROM articles LEFT JOIN categories ON categories.id = articles.category_id
+            WHERE articles.id = ?
+            """,
+            (article_id,),
+        ).fetchone()
+    return dict(row)
 
 
 @app.post("/api/sources/check")
