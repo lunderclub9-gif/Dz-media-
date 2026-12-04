@@ -452,6 +452,8 @@ def restore_backup(backup_name: str, payload: BackupRestoreRequest):
         pre_restore = create_database_backup(settings.database_path)
         restore_database_backup(settings.database_path, source_path)
         initialize_database(settings.database_path)
+        with connect(settings.database_path) as connection:
+            connection.execute("UPDATE admin_sessions SET revoked_at = ? WHERE revoked_at IS NULL", (utc_now(),))
     except (OSError, sqlite3.DatabaseError) as exc:
         try:
             if "pre_restore" in locals():
