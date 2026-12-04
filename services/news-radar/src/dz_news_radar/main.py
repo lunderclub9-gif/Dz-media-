@@ -6,7 +6,8 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query, Response
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
 from .database import connect, initialize_database
@@ -17,6 +18,7 @@ from .schemas import ArticleCategoryUpdate, ArticleRead, CategoryCreate, Categor
 
 
 settings = get_settings()
+STATIC_DIR = Path(__file__).parent / "static"
 
 
 @asynccontextmanager
@@ -33,9 +35,17 @@ app = FastAPI(
 )
 
 
+app.mount("/assets", StaticFiles(directory=STATIC_DIR), name="assets")
+
+
 @app.get("/", include_in_schema=False)
 def root():
-    return RedirectResponse(url="/docs")
+    return RedirectResponse(url="/dashboard")
+
+
+@app.get("/dashboard", include_in_schema=False)
+def dashboard():
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 @app.get("/api/health")
