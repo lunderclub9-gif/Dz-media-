@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import UTC, datetime
 from pathlib import Path
 
 
@@ -19,6 +20,16 @@ CREATE TABLE IF NOT EXISTS sources (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS categories (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    slug TEXT NOT NULL UNIQUE,
+    description TEXT,
+    is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS articles (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     source_id INTEGER NOT NULL REFERENCES sources(id) ON DELETE RESTRICT,
@@ -30,7 +41,8 @@ CREATE TABLE IF NOT EXISTS articles (
     discovered_at TEXT NOT NULL,
     language TEXT NOT NULL DEFAULT 'unknown',
     content_hash TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'collected'
+    status TEXT NOT NULL DEFAULT 'collected',
+    category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_articles_discovered_at ON articles(discovered_at DESC);
@@ -81,3 +93,27 @@ def connect(database_path: Path | str) -> sqlite3.Connection:
 def initialize_database(database_path: Path | str) -> None:
     with connect(database_path) as connection:
         connection.executescript(SCHEMA)
+        article_columns = {row["name"] for row in connection.execute("PRAGMA table_info(articles)").fetchall()}
+        if "category_id" not in article_columns:
+            connection.execute(
+                "ALTER TABLE articles ADD COLUMN category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL"
+            )
+        now = datetime.now(UTC).isoformat()
+        defaults = [
+            ("السياسة", "politics", "الأحزاب والانتخابات والسلطات والسياسات العامة"),
+            ("الاقتصاد", "economy", "الاقتصاد والمؤسسات والأسواق والمالية"),
+            ("المجتمع", "society", "القضايا الاجتماعية والحياة اليومية"),
+            ("الأمن والقضاء", "security-justice", "الأمن والعدالة والمحاكم والقضايا القانونية"),
+            ("الصحة", "health", "الصحة العامة والمستشفيات والطب"),
+            ("التعليم", "education", "التعليم والجامعات والتكوين والبحث"),
+            ("البيئة", "environment", "البيئة والمناخ والمياه والطاقة"),
+            ("الثقافة", "culture", "الثقافة والفنون والتراث والكتاب"),
+            ("الرياضة", "sports", "الرياضة والاتحادات والمنافسات"),
+            ("التكنولوجيا", "technology", "التكنولوجيا والاتصالات والابتكار"),
+            ("الولايات والمناطق", "regions", "الأخبار المحلية والولايات والتنمية الإقليمية"),
+            ("الدولي", "international", "الأحداث والعلاقات الدولية ذات الصلة بالجزائر"),
+        ]
+        connection.executemany(
+            "INSERT OR IGNORE INTO categories(name, slug, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+            [(name, slug, description, now, now) for name, slug, description in defaults],
+        )
