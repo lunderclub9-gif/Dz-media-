@@ -24,7 +24,17 @@ DZ MEDIA مشروع طويل الأمد لبناء نظام يجمع الأخب�
 - [خارطة الطريق](docs/ROADMAP.md)
 - [السياسة التحريرية](docs/EDITORIAL_POLICY.md)
 - [نموذج البيانات الأولي](docs/DATA_MODEL.md)
+- [سجل الإنجاز](docs/BUILD_LOG.md)
+- [تعليمات تسليم العمل للوكيل التالي](docs/AGENT_HANDOFF.md)
+
+## الكود الحالي
+
+- [News Radar service](services/news-radar/)
+- [تعليمات تشغيل الخدمة](services/news-radar/README.md)
+- [GitHub Actions tests](.github/workflows/news-radar-tests.yml)
 
 ## الحالة الحالية
 
-مرحلة التأسيس والتوثيق. لم يبدأ بعد تنفيذ محرك الأخبار أو الموقع.
+أول نسخة برمجية من News Radar موجودة على فرع `feature/news-radar-mvp`. تشمل API محلية، SQLite، تسجيل RSS، جلباً يدوياً، ومنع تكرار الروابط. الاختبارات مكتوبة لكن يجب تشغيلها والتحقق من نتيجة CI قبل اعتبارها ناجحة.
+
+**تنبيه:** الخدمة الحالية محلية فقط ولا تحتوي مصادقة؛ لا تنشرها على الإنترنت في هذه المرحلة.
