@@ -258,4 +258,4 @@
 - إضافة اختبارات لترقية DB قديمة، منع الجمع للمصادر unknown، عدم تخزين ملخص link_only، ورفض AI للمصادر غير المصرح لها.
 
 ### التحقق
-- GitHub Actions run **47400695265**: Ubuntu SUCCESS، **79 passed, 1 warning in 3.65s**؛ Windows قيد التحقق وقت التوثيق.
+- GitHub Actions run **47400695265**: Ubuntu وWindows SUCCESS، **79 passed, 1 warning** لكل نظام (Ubuntu 3.65s، Windows 17.49s)، وفحوص JavaScript نجحت.
