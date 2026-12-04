@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>DZ MEDIA | مركز التحكم</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/dashboard" aria-label="DZ MEDIA">
+        <span class="brand-mark">DZ</span>
+        <span><strong>DZ MEDIA</strong><small>مركز إدارة الأخبار</small></span>
+      </a>
+      <div class="nav-caption">مساحة العمل</div>
+      <nav class="main-nav" aria-label="التنقل الرئيسي">
+        <button class="nav-link active" data-view="dashboard"><span>◫</span> لوحة التحكم</button>
+        <button class="nav-link" data-view="articles"><span>▤</span> الأخبار المجمعة</button>
+        <button class="nav-link" data-view="sources"><span>◎</span> المصادر</button>
+        <button class="nav-link" data-view="categories"><span>▦</span> التصنيفات</button>
+        <button class="nav-link" data-view="checker"><span>⌁</span> فاحص RSS</button>
+      </nav>
+      <div class="sidebar-note"><span class="note-dot"></span><div><strong>وضع محلي تجريبي</strong><small>النشر الآلي غير مفعّل</small></div></div>
+      <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">توثيق API ↗</a>
+    </aside>
+    <main class="main-area">
+      <header class="topbar">
+        <div><p class="eyebrow">DZ MEDIA / NEWS RADAR</p><h1 id="page-title">لوحة التحكم</h1></div>
+        <div class="top-actions"><span class="connection-pill"><i></i><span id="connection-label">جارٍ الاتصال...</span></span><button class="button button-quiet" id="refresh-all" type="button">تحديث البيانات ↻</button></div>
+      </header>
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <section class="view-panel active" data-panel="dashboard">
+        <div class="welcome-row"><div><h2>نظرة عامة</h2><p>متابعة محرك جمع الأخبار وحالة المصادر والتصنيف.</p></div><button class="button button-primary" id="run-ingestion" type="button">تشغيل جمع الأخبار</button></div>
+        <div class="stat-grid">
+          <article class="stat-card"><span>المصادر المسجلة</span><strong id="stat-sources">—</strong><small>المصادر المضافة إلى النظام</small></article>
+          <article class="stat-card"><span>الأخبار المحفوظة</span><strong id="stat-articles">—</strong><small>سجلات المقالات في قاعدة البيانات</small></article>
+          <article class="stat-card"><span>المصادر النشطة</span><strong id="stat-active">—</strong><small>مصادر مفعّلة للجمع اليدوي</small></article>
+          <article class="stat-card"><span>التصنيفات</span><strong id="stat-categories">—</strong><small>تصنيفات تحريرية فعّالة</small></article>
+        </div>
+        <div class="content-grid">
+          <article class="surface"><div class="surface-heading"><div><h3>آخر الأخبار</h3><p>أحدث المواد المسجلة في قاعدة البيانات</p></div><button class="text-button" data-go="articles">عرض الكل ←</button></div><div id="dashboard-articles" class="compact-list"><div class="empty-state">لا توجد أخبار بعد.</div></div></article>
+          <article class="surface"><div class="surface-heading"><div><h3>آخر عمليات الجمع</h3><p>نتائج آخر عمليات جلب الخلاصات</p></div></div><div id="dashboard-runs" class="run-list"><div class="empty-state">لا توجد عمليات مسجلة.</div></div></article>
+        </div>
+        <div class="surface safety-strip"><span class="safety-icon">!</span><div><strong>مراجعة بشرية قبل النشر</strong><p>هذه النسخة تجمع البيانات وتعرضها فقط. لا تنشر أي مادة تلقائياً، ولا تعتبر وجود RSS ترخيصاً بإعادة استخدام المحتوى.</p></div></div>
+      </section>
+      <section class="view-panel" data-panel="articles">
+        <div class="section-intro"><h2>الأخبار المجمعة</h2><p>بحث وفلاتر وتصنيف يدوي للمواد الواردة من المصادر.</p></div>
+        <div class="surface filter-surface"><div class="filter-grid">
+          <label class="field field-grow">بحث في العنوان والملخص<input id="article-search" type="search" placeholder="ابحث عن خبر..."></label>
+          <label class="field">التصنيف<select id="article-category"><option value="">كل التصنيفات</option></select></label>
+          <label class="field">اللغة<select id="article-language"><option value="">كل اللغات</option><option value="ar">العربية</option><option value="fr">الفرنسية</option><option value="en">الإنجليزية</option></select></label>
+          <label class="field">الترتيب<select id="article-sort"><option value="newest">الأحدث</option><option value="oldest">الأقدم</option><option value="title">العنوان</option></select></label>
+        </div><div class="filter-footer"><span id="article-total">0 نتيجة</span><button class="button button-quiet" id="clear-filters" type="button">مسح الفلاتر</button></div></div>
+        <article class="surface table-surface"><div class="table-wrap"><table><thead><tr><th>العنوان</th><th>المصدر</th><th>التاريخ</th><th>اللغة</th><th>التصنيف التحريري</th></tr></thead><tbody id="articles-body"><tr><td colspan="5" class="empty-cell">لا توجد أخبار لعرضها.</td></tr></tbody></table></div><div class="pagination"><button class="button button-quiet" id="articles-prev" type="button">السابق</button><span id="page-indicator">صفحة 1</span><button class="button button-quiet" id="articles-next" type="button">التالي</button></div></article>
+      </section>
+      <section class="view-panel" data-panel="sources">
+        <div class="section-intro"><h2>إدارة المصادر</h2><p>إضافة مصادر RSS المسموح بالوصول إليها، وتعطيلها أو تفعيلها يدوياً.</p></div>
+        <article class="surface form-surface"><div class="surface-heading"><div><h3>إضافة مصدر جديد</h3><p>لا تضف مصدراً قبل مراجعة شروط الناشر وحقوق الاستخدام.</p></div></div>
+          <form id="source-form" class="form-grid">
+            <label class="field">اسم المصدر<input name="name" required minlength="2" maxlength="160" placeholder="مثال: جريدة..."></label>
+            <label class="field field-grow">رابط RSS/Atom<input name="feed_url" type="url" required placeholder="https://example.com/feed/"></label>
+            <label class="field">اللغة<select name="language"><option value="ar">العربية</option><option value="fr">الفرنسية</option><option value="en">الإنجليزية</option><option value="unknown">غير محددة</option></select></label>
+            <label class="field">تصنيف المصدر<input name="category" value="general" minlength="2" maxlength="80"></label>
+            <div class="form-actions"><button class="button button-primary" type="submit">حفظ المصدر</button></div>
+          </form>
+        </article>
+        <article class="surface"><div class="surface-heading"><div><h3>المصادر المسجلة</h3><p>الحالة الحالية لكل مصدر</p></div><span id="source-count" class="count-chip">0</span></div><div id="sources-list" class="source-list"><div class="empty-state">لم تتم إضافة مصادر.</div></div></article>
+      </section>
+      <section class="view-panel" data-panel="categories">
+        <div class="section-intro"><h2>التصنيفات التحريرية</h2><p>تصنيفات عربية قابلة للتعديل. إسناد التصنيف إلى الخبر يتم يدوياً.</p></div>
+        <article class="surface form-surface"><div class="surface-heading"><div><h3>إنشاء تصنيف</h3><p>استخدم slug إنجليزياً صغير الأحرف لاستخدامه في الفلاتر.</p></div></div>
+          <form id="category-form" class="form-grid">
+            <label class="field">اسم التصنيف<input name="name" required minlength="2" maxlength="100" placeholder="مثال: الطاقة"></label>
+            <label class="field">Slug<input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="energy"></label>
+            <label class="field field-grow">وصف مختصر<input name="description" maxlength="500" placeholder="وصف يساعد المحرر على اختيار التصنيف"></label>
+            <div class="form-actions"><button class="button button-primary" type="submit">إضافة التصنيف</button></div>
+          </form>
+        </article>
+        <article class="surface"><div class="surface-heading"><div><h3>قائمة التصنيفات</h3><p>يمكنك تعديل الاسم أو أرشفة التصنيف دون حذف الأخبار.</p></div></div><div class="table-wrap"><table><thead><tr><th>الاسم</th><th>Slug</th><th>عدد الأخبار</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="categories-body"><tr><td colspan="5" class="empty-cell">جارٍ التحميل...</td></tr></tbody></table></div></article>
+      </section>
+      <section class="view-panel" data-panel="checker">
+        <div class="section-intro"><h2>فاحص RSS / Atom</h2><p>فحص يدوي محدود للمضيفين المدرجين في قائمة السماح. الفحص لا يضيف المصدر ولا يجمع المقالات.</p></div>
+        <article class="surface form-surface"><div class="surface-heading"><div><h3>فحص رابط مرشح</h3><p>GET فقط، تحويلات محدودة، وحد استجابة 2 MiB.</p></div><span class="status-label">فحص metadata فقط</span></div>
+          <form id="checker-form" class="checker-form"><label class="field field-grow">رابط الخلاصة<input name="url" type="url" required placeholder="https://www.tsa-algerie.com/feed/"></label><button class="button button-primary" type="submit">فحص الرابط</button></form>
+          <div id="checker-result" class="checker-result" hidden></div>
+        </article>
+        <article class="surface"><div class="surface-heading"><div><h3>سجل الفحوصات</h3><p>نتائج الفحوصات السابقة وأسباب الفشل.</p></div></div><div id="checks-list" class="check-list"><div class="empty-state">لا توجد فحوصات بعد.</div></div></article>
+      </section>
+      <footer class="page-footer"><span>DZ MEDIA — News Radar MVP</span><span>نسخة محلية تجريبية · لا نشر تلقائي</span></footer>
+    </main>
+  </div>
+</body>
+</html>
