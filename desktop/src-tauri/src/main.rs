@@ -42,6 +42,8 @@ fn main() {
             let command = app
                 .shell()
                 .sidecar("dz-news-radar-server")?
+                .set_process_group(true)
+                .kill_on_drop(true)
                 .args(["--host", "127.0.0.1", "--port", port_arg.as_str()])
                 .env(
                     "DZ_NEWS_RADAR_DB_PATH",
@@ -49,7 +51,7 @@ fn main() {
                 )
                 .current_dir(&data_dir);
 
-            let (mut receiver, mut child) = command.spawn()?;
+            let (mut receiver, child) = command.spawn()?;
             tauri::async_runtime::spawn(async move {
                 while let Some(event) = receiver.recv().await {
                     match event {
@@ -70,7 +72,7 @@ fn main() {
             let address: SocketAddr = format!("127.0.0.1:{port}").parse()?;
             if !wait_for_backend(address) {
                 let _ = child.kill();
-                return Err("The local DZ MEDIA service did not start within 20 seconds.".into());
+                return Err(std::io::Error::new(std::io::ErrorKind::TimedOut, "The local DZ MEDIA service did not start within 20 seconds.").into());
             }
 
             app.manage(BackendProcess(Mutex::new(Some(child))));
@@ -90,7 +92,7 @@ fn main() {
         if matches!(event, RunEvent::Exit) {
             if let Some(state) = handle.try_state::<BackendProcess>() {
                 if let Ok(mut process) = state.0.lock() {
-                    if let Some(mut child) = process.take() {
+                    if let Some(child) = process.take() {
                         let _ = child.kill();
                     }
                 }
