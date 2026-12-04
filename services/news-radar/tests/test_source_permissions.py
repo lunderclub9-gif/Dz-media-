@@ -57,7 +57,7 @@ def test_source_defaults_to_unverified_and_cannot_be_ingested(client, monkeypatc
 
 
 def test_source_permission_basis_is_required_and_history_is_audited(client):
-    test_client, _, _ = client
+    test_client, db, _ = client
     invalid = test_client.post(
         "/api/sources",
         json={
