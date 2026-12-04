@@ -12,7 +12,8 @@ from .config import get_settings
 from .database import connect, initialize_database
 from .ingestion import run_ingestion
 from .normalization import utc_now
-from .schemas import ArticleRead, IngestionResult, SourceCreate, SourceRead, SourceUpdate
+from .feed_checker import check_feed
+from .schemas import ArticleRead, FeedCheckRequest, IngestionResult, SourceCreate, SourceRead, SourceUpdate
 
 
 settings = get_settings()
@@ -152,6 +153,35 @@ def list_articles(
     response.headers["X-Page-Limit"] = str(limit)
     response.headers["X-Page-Offset"] = str(offset)
     return [dict(row) for row in rows]
+
+
+@app.post("/api/sources/check")
+def inspect_feed(payload: FeedCheckRequest):
+    result = check_feed(str(payload.url), timeout=settings.request_timeout)
+    with connect(settings.database_path) as connection:
+        connection.execute(
+            """
+            INSERT INTO feed_checks
+            (checked_at, url, final_url, status_code, content_type, feed_type, title,
+             feed_link, item_count, latest_published_at, ok, reason)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                result["checked_at"], result["url"], result["final_url"], result["status_code"],
+                result["content_type"], result["feed_type"], result["title"], result["feed_link"],
+                result["item_count"], result["latest_published_at"], int(result["ok"]), result["reason"],
+            ),
+        )
+    return result
+
+
+@app.get("/api/feed-checks")
+def list_feed_checks(limit: int = Query(default=20, ge=1, le=100)):
+    with connect(settings.database_path) as connection:
+        rows = connection.execute(
+            "SELECT * FROM feed_checks ORDER BY id DESC LIMIT ?", (limit,)
+        ).fetchall()
+    return [dict(row) | {"ok": bool(row["ok"])} for row in rows]
 
 
 @app.post("/api/ingestion/run", response_model=IngestionResult)
