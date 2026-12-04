@@ -128,3 +128,17 @@ def test_publication_list_can_filter_and_public_site_is_served(client):
     assert client.get("/site-assets/site.js").status_code == 200
     assert client.get("/site-assets/article.js").status_code == 200
     assert client.get("/site-assets/styles.css").status_code == 200
+
+
+def test_publication_is_blocked_if_a_linked_source_becomes_unverified(client):
+    draft_id = approved_draft(client)
+    downgraded = client.patch(
+        "/api/sources/1",
+        json={"reuse_policy": "unknown", "terms_url": None, "permission_note": None},
+    )
+    assert downgraded.status_code == 200
+    response = client.post(
+        "/api/publications",
+        json={"draft_id": draft_id, "slug": "source-permission-revoked"},
+    )
+    assert response.status_code == 409
