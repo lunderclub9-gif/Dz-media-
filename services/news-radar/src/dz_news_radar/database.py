@@ -98,6 +98,21 @@ CREATE TABLE IF NOT EXISTS editorial_draft_revisions (
 CREATE INDEX IF NOT EXISTS idx_editorial_revisions_draft_id
     ON editorial_draft_revisions(draft_id, id DESC);
 
+CREATE TABLE IF NOT EXISTS ai_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    task TEXT NOT NULL CHECK (task IN ('summarize', 'draft')),
+    model TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('success', 'error')),
+    http_status INTEGER,
+    article_count INTEGER NOT NULL DEFAULT 0,
+    input_chars INTEGER NOT NULL DEFAULT 0,
+    output_chars INTEGER NOT NULL DEFAULT 0,
+    error_code TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_ai_runs_created_at ON ai_runs(created_at DESC);
+
 CREATE TABLE IF NOT EXISTS published_posts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     draft_id INTEGER NOT NULL UNIQUE REFERENCES editorial_drafts(id) ON DELETE RESTRICT,
