@@ -5,6 +5,7 @@
   "description": "DZ MEDIA local Windows desktop shell",
   "scripts": {
     "tauri": "tauri",
+    "icon": "tauri icon icon.svg --output src-tauri/icons",
     "dev": "tauri dev",
     "build": "tauri build"
   },
