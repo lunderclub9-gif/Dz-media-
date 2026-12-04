@@ -7,7 +7,8 @@
 - Stable baseline: main
 - Current development branch: feature/news-radar-mvp
 - Draft Pull Request: https://github.com/lunderclub9-gif/Dz-media-/pull/1
-- آخر تحقق برمجي موثق: GitHub Actions run 47392902045.
+- آخر تحقق ناجح موثق للدفعات السابقة: GitHub Actions run 47392902045.
+- الدفعة الخامسة أضيفت إلى الفرع؛ CI الخاص بها لم يتم التحقق منه بعد.
 - لا تدمج إلى main دون مراجعة صريحة.
 - لا تحذف أو تعِد كتابة وثائق موجودة بلا سبب.
 
@@ -36,53 +37,39 @@
 خدمة FastAPI + SQLite في services/news-radar.
 
 الموجود:
-- إدارة مصادر RSS/Atom وتفعيلها وتعطيلها.
-- جلب يدوي عبر POST /api/ingestion/run.
-- حفظ المقالات ومنع تكرار canonical URLs.
+- إدارة مصادر RSS/Atom يدوياً وجمع يدوي وحفظ metadata ومنع تكرار canonical URLs.
 - سجل تشغيل وأخطاء.
-- API للصحة والمصادر والمقالات والتشغيل وسجل التشغيل.
-- GET /api/articles يدعم q وsource_id وcategory وlanguage وdate_from وdate_to وsort وlimit وoffset.
-- ترويسات pagination: X-Total-Count وX-Page-Limit وX-Page-Offset.
-- الاستجابة ما زالت JSON array لتوافق النسخة السابقة.
-- اختبارات صمود RSS/Atom واختبارات API للبحث والفلاتر والترتيب والصفحات.
-- نطاق التبعيات مثبت: FastAPI >=0.115,<0.120 وHTTPX >=0.27,<0.29؛ لا توسع هذه الحدود دون تشغيل CI.
-- سجل المصادر المرشحة في docs/SOURCE_REGISTRY.md. لا توجد مصادر معتمدة أو مفعلة افتراضياً حتى الآن.
+- API للصحة والمصادر والمقالات والجمع وسجل التشغيل.
+- GET /api/articles يدعم البحث والفلاتر والترتيب والصفحات.
+- فاحص مرشحين: POST /api/sources/check؛ سجل فحوصاته: GET /api/feed-checks.
+- الفاحص يستخدم GET فقط، User-Agent، timeout، 3 تحويلات كحد أقصى، allowlist مضيفين، ويتحقق من XML/Atom وHTTP status.
+- فاحص RSS لا يخزن المقالات ولا يضيف المصادر إلى الجداول الأساسية.
+- feed_checks يحتفظ بوقت الفحص وبيانات القناة والنتيجة وسبب الفشل.
+- اختبارات الفاحص وAPI أضيفت لكن نتيجة CI لم تسجل بعد.
+- نطاق التبعيات: FastAPI >=0.115,<0.120 وHTTPX >=0.27,<0.29.
 
-## آخر تحقق فعلي
-GitHub Actions run **47392902045**:
-- Ubuntu 26.04
-- Python 3.12.16
-- pytest: **18 passed, 1 warning in 0.72s**
-- الرابط: https://github.com/lunderclub9-gif/Dz-media-/actions/runs/47392902045
+## القيود والمخاطر
+- لا توجد مصادر معتمدة بعد.
+- allowlist الحالية مخصصة للمضيفين المرشحين فقط؛ لا توسعها بلا مراجعة أمنية.
+- فحص XML لا يعني موافقة الناشر على الجمع أو إعادة الاستخدام.
+- حجم الاستجابة يتحقق بعد التحميل في الذاكرة؛ streaming مطلوب قبل تشغيل الفحص على مصادر عامة بكثافة.
+- الخدمة لا تحتوي مصادقة؛ localhost فقط.
+- لا يوجد فحص حي للمصادر حتى الآن.
 
-تنبيه: سبق أن فشل CI run 47392817532 بسبب توافق FastAPI 0.165.1 مع telemetry عند استخدام TestClient. تم إصلاح ذلك بتثبيت نطاق FastAPI وHTTPX، ثم نجح run 47392902045. لا تتجاهل هذه المعلومة عند تحديث التبعيات.
-
-هذه نتيجة CI آلية وليست اختبار Windows أو اختبار مصادر جزائرية حقيقية.
-
-## أول مهمة للوكيل التالي
-بناء أداة فحص feeds آمنة، ثم التحقق من المصادر المرشحة:
-- TSA: https://www.tsa-algerie.com/feed/
-- Ennahar Online: https://www.ennaharonline.com/feed/
-- El Watan: https://feeds.feedburner.com/elwatan/4pwdGeU2mTa
-
-يجب أن تتحقق الأداة من status وContent-Type وXML/Atom parsing وعدد العناصر مع timeout وUser-Agent وحد تحويلات. لا تجمع المقالات ولا تضف المصادر لقاعدة البيانات خلال خطوة الفحص.
-بعد الفحص:
-- راجع شروط الناشر وحقوق إعادة الاستخدام ومعدل الطلب.
-- لا تعتبر الدليل الخارجي ترخيصاً.
-- لا تضف APS حتى يتوفر endpoint رسمي صالح أو موافقة واضحة؛ راجع SOURCE_REGISTRY.md.
-
-## بعد ذلك
-1. شغّل الخدمة على Windows/Python 3.12.
-2. اختبر /api/health و/docs وإضافة مصدر وجمعه بعد الاعتماد.
-3. أضف تصنيفاً أولياً قابلاً للتعديل.
-4. ابدأ واجهة Web RTL خفيفة بعد استقرار API والمصادر.
-5. Event Intelligence ثم Editorial Workspace ثم Website Manager.
-6. تطبيق Windows عبر Tauri بعد استقرار الواجهة.
-7. Social Publisher عبر واجهات رسمية فقط.
-8. Cloud worker بعد المصادقة وإدارة الأسرار وحدود الاستضافة.
+## الخطوات التالية بالترتيب
+1. التحقق من CI للدفعة الخامسة وإصلاح أي فشل.
+2. تحسين الفاحص لاستخدام streaming وحد صارم لحجم البيانات.
+3. إجراء فحص حي محدود للمصادر المرشحة بعد التأكد من شروط الوصول، دون إدخالها تلقائياً.
+4. توثيق نتيجة كل مصدر وتاريخها وحالة الوصول والشروط.
+5. اختبار تشغيل Windows/Python 3.12.
+6. إضافة تصنيف تحريري قابل للتعديل.
+7. بناء واجهة Web عربية RTL خفيفة بعد استقرار API والمصادر.
+8. Event Intelligence ثم Editorial Workspace ثم Website Manager.
+9. تطبيق Windows عبر Tauri بعد استقرار الواجهة.
+10. Social Publisher عبر واجهات رسمية فقط، ثم Cloud worker بعد المصادقة والأمان.
 
 ## أسلوب العمل
 - تغييرات صغيرة واختبارات لكل منطق جديد.
 - لا تدّع نجاح اختبار لم يتم تشغيله.
-- بعد كل دفعة حدّث BUILD_LOG.md وROADMAP.md وAGENT_HANDOFF.md.
+- بعد كل دفعة حدّث BUILD_LOG.md وROADMAP.md وAGENT_HANDOFF.md، وSOURCE_REGISTRY عند تغيير حالة المصادر.
 - اترك main مستقراً، واستخدم Pull Request للمراجعة.
