@@ -106,3 +106,37 @@ def test_articles_support_oldest_and_title_sorting(client):
 def test_articles_reject_invalid_pagination_and_filter_values(client, query):
     response = client.get(f"/api/articles?{query}")
     assert response.status_code == 422
+
+
+def test_feed_check_endpoint_records_metadata_without_articles(client, monkeypatch):
+    import dz_news_radar.main as main
+
+    result = {
+        "checked_at": "2026-12-04T12:00:00+00:00",
+        "url": "https://tsa-algerie.com/feed/",
+        "final_url": "https://tsa-algerie.com/feed/",
+        "status_code": 200,
+        "content_type": "application/rss+xml",
+        "feed_type": "rss",
+        "title": "TSA",
+        "feed_link": "https://tsa-algerie.com/",
+        "item_count": 7,
+        "latest_published_at": "2026-12-04T10:00:00+00:00",
+        "ok": True,
+        "reason": None,
+    }
+    monkeypatch.setattr(main, "check_feed", lambda url, timeout: result)
+
+    checked = client.post("/api/sources/check", json={"url": result["url"]})
+    history = client.get("/api/feed-checks")
+
+    assert checked.status_code == 200
+    assert checked.json()["item_count"] == 7
+    assert history.status_code == 200
+    assert history.json()[0]["ok"] is True
+    assert history.json()[0]["title"] == "TSA"
+    assert client.get("/api/articles").json() == []
+
+
+def test_feed_check_history_limit_is_validated(client):
+    assert client.get("/api/feed-checks?limit=0").status_code == 422
