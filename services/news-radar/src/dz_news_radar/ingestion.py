@@ -77,7 +77,7 @@ def run_ingestion(database_path: Path | str, settings: Settings | None = None) -
                             canonical_url = canonicalize_url(link)
                         except ValueError:
                             continue
-                        summary = clean_text(entry.get("summary") or entry.get("description"))
+                        summary = clean_text(entry.get("summary") or entry.get("description")) if source["reuse_policy"] in {"summary_only", "licensed"} else None
                         external_id = str(entry.get("id") or entry.get("guid") or "").strip() or None
                         fingerprint = content_fingerprint(title, summary)
                         cursor = connection.execute(
