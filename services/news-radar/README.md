@@ -20,6 +20,8 @@ Copy-Item .env.example .env
 uvicorn dz_news_radar.main:app --reload
 ```
 
+On first run, open the dashboard and create the single local administrator account (username + password of at least 12 characters). Later visits require login. The session lasts 12 hours by default.
+
 Open:
 - Arabic RTL control center: http://127.0.0.1:8000/dashboard
 - API health: http://127.0.0.1:8000/api/health
@@ -40,7 +42,7 @@ Open `/dashboard` for the lightweight browser interface. It includes:
 - Arabic category creation, rename, and archive/reactivate controls.
 - Manual feed inspection and check history.
 
-The interface is plain HTML/CSS/JavaScript with no frontend package installation or external JavaScript framework. Static assets are included in the Python package. The dashboard is intended for localhost use only; there is no authentication yet.
+The interface is plain HTML/CSS/JavaScript with no frontend package installation or external JavaScript framework. Static assets are included in the Python package. The dashboard is intended for localhost use. Admin APIs require the single administrator session by default; public article pages remain accessible.
 
 ## Safe feed inspection (metadata only)
 
@@ -98,7 +100,19 @@ The dashboard includes a manual editorial workflow. AI assistance is optional an
 
 State flow: `draft → needs_review → approved/rejected`; a change request moves it to `needs_changes`, which can be edited and resubmitted. Review decisions are append-only in `editorial_reviews`. Before each edit, the previous title/body/type/language/status snapshot is saved in `editorial_draft_revisions` and returned by the draft detail API.
 
-Approval is not publication. Publishing requires a separate explicit action in the Website Manager. Reviewer names are supplied by the local client because authentication and real user accounts are not implemented yet; do not expose this API publicly.
+Approval is not publication. Publishing requires a separate explicit action in the Website Manager. Reviewer names are labels supplied by the local client; they are not a separate authenticated reviewer identity because this MVP has one administrator account and no role-based multi-user access.
+
+## Local administrator account
+
+- First-run setup creates exactly one local administrator account.
+- Passwords are stored using scrypt; the browser receives an opaque random session cookie stored only as a hash in SQLite.
+- Cookie flags: HttpOnly, SameSite=Strict, and Secure on HTTPS. Default session lifetime: 12 hours.
+- Admin APIs and API docs require a valid session; public website APIs remain public.
+- Five failed logins for a username within 15 minutes trigger a temporary 15-minute lockout.
+- Change the password from the dashboard. If it is lost, run this command from the active virtual environment and service directory:
+  `dz-news-radar-reset-password --username admin`
+- The reset command prompts for a new password and revokes all existing sessions without deleting news or editorial data.
+- No email recovery or multi-user roles exist. Keep the service local until the rest of the deployment security work is complete.
 
 ## Optional AI editorial assistant
 
@@ -190,7 +204,7 @@ Invalid sort values, invalid date ranges, and out-of-range pagination values ret
 ## Current limitations and safety
 
 - This is a local-development MVP, not a public production service.
-- There is no authentication yet. Keep the admin dashboard and write APIs bound to localhost; do not expose them to the public internet. Public pages expose published posts only.
+- A single local admin account protects the dashboard and write APIs. Keep the admin service bound to localhost; do not expose it to the public internet until role management and deployment hardening are complete. Public pages expose published posts only.
 - Feed inspection is manual and restricted to an explicit hostname allowlist. It does not add or ingest a source.
 - The response is read in streaming mode and capped at 2 MiB before XML parsing; Content-Length is checked early when supplied.
 - Ingestion is manually triggered; automatic scheduling and cloud workers are not implemented yet.
