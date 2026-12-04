@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import asyncio
 import json
 import re
 import sqlite3
@@ -16,6 +17,7 @@ from .config import get_settings
 from .ai_assistant import AIProviderError, generate_json
 from .auth import SESSION_COOKIE, clear_session_cookie, current_admin, hash_password, issue_session, revoke_current_session, token_digest, verify_password
 from .backups import backup_directory, create_database_backup, restore_database_backup
+from .scheduler import ingestion_scheduler
 from .database import connect, initialize_database
 from .ingestion import run_ingestion
 from .normalization import utc_now
@@ -31,7 +33,18 @@ PUBLIC_DIR = Path(__file__).parent / "public"
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     initialize_database(settings.database_path)
-    yield
+    scheduler_task = None
+    if settings.auto_ingest_enabled:
+        scheduler_task = asyncio.create_task(ingestion_scheduler(settings.database_path, settings))
+    try:
+        yield
+    finally:
+        if scheduler_task is not None:
+            scheduler_task.cancel()
+            try:
+                await scheduler_task
+            except asyncio.CancelledError:
+                pass
 
 
 app = FastAPI(
