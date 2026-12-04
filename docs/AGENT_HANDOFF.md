@@ -42,6 +42,7 @@
 - summary_only/licensed can store RSS summary; AI may only use those summaries.
 - POST /api/sources/check is a technical check only, not legal permission.
 - No actual publisher is approved yet; candidate sources remain unverified.
+- Latest permission-gate CI run **47400695265**: 79 passed on Ubuntu and Windows; JavaScript checks passed.
 
 ## الحالة التقنية
 خدمة FastAPI + SQLite في services/news-radar.
