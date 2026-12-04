@@ -10,7 +10,7 @@ import feedparser
 import httpx
 
 
-USER_AGENT = "DZ-MEDIA-FeedChecker/0.1 (+local editorial research; contact: admin)"
+USER_AGENT = "DZ-MEDIA-FeedChecker/0.1 (local editorial research tool)"
 MAX_REDIRECTS = 3
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 ALLOWED_HOSTS = {
