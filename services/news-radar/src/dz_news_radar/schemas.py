@@ -50,3 +50,8 @@ class IngestionResult(BaseModel):
     feeds_checked: int
     articles_added: int
     errors: list[str]
+
+
+class FeedCheckRequest(BaseModel):
+    url: HttpUrl
+
