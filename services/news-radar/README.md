@@ -72,19 +72,31 @@ Example source body:
 }
 ```
 
+## Editorial categories (manual and editable)
+
+The database seeds 12 Arabic categories on first initialization: politics, economy, society, security/justice, health, education, environment, culture, sports, technology, regions, and international.
+
+- `GET /api/categories`: list active categories and article counts.
+- `GET /api/categories?include_inactive=true`: include archived categories.
+- `POST /api/categories`: add a category with a unique lowercase slug.
+- `PATCH /api/categories/{id}`: edit its name, slug, description, or active state.
+- `PATCH /api/articles/{id}/category`: assign a category using `{"category_id": 1}`; send `null` to clear it.
+
+Classification is manual in this MVP. The system does not guess a category or silently label political news. A source's legacy category remains a fallback for filtering until an article receives an editorial category.
+
 ## Article listing, filters, and pagination
 
 `GET /api/articles` supports:
 - `q`: search in title and summary.
 - `source_id`: filter by source.
-- `category`: exact source category, e.g. `politics` or `economy`.
+- `category`: editorial category slug (e.g. `politics`, `economy`); falls back to the source category for unclassified articles.
 - `language`: exact article language code, e.g. `ar` or `fr`.
 - `date_from` and `date_to`: inclusive ISO dates (`YYYY-MM-DD`), based on published date or discovery date when publication date is missing.
 - `sort`: `newest` (default), `oldest`, or `title`.
 - `limit`: page size, 1–200 (default 50).
 - `offset`: number of matching rows to skip (default 0).
 
-The response remains a JSON array for backward compatibility. Pagination metadata is returned in headers:
+The response remains a JSON array for backward compatibility and includes `category_name` and `category_slug` when an article has an editorial category. Pagination metadata is returned in headers:
 - `X-Total-Count`: total rows matching the filters before pagination.
 - `X-Page-Limit`: requested page size.
 - `X-Page-Offset`: requested offset.
