@@ -44,6 +44,22 @@ Open `/dashboard` for the lightweight browser interface. It includes:
 
 The interface is plain HTML/CSS/JavaScript with no frontend package installation or external JavaScript framework. Static assets are included in the Python package. The dashboard is intended for localhost use. Admin APIs require the single administrator session by default; public article pages remain accessible.
 
+## Automatic ingestion scheduler
+
+Automatic collection is optional and disabled by default. Configure the local `.env`:
+
+```dotenv
+DZ_NEWS_RADAR_AUTO_INGEST_ENABLED=true
+DZ_NEWS_RADAR_AUTO_INGEST_INTERVAL_MINUTES=60
+```
+
+The interval is clamped to 15–1440 minutes. The scheduler runs in the FastAPI process, records every run in `ingestion_runs`, and only fetches enabled sources whose reuse policy is `link_only`, `summary_only`, or `licensed`. Unknown sources are always skipped. The dashboard shows the scheduler status and number of eligible sources.
+
+- `GET /api/scheduler/status` reports enabled state, interval, eligible source count, and last run.
+- Manual collection remains available through `POST /api/ingest`.
+- Use a single Uvicorn worker when the scheduler is enabled; multiple worker processes would each start a scheduler loop.
+- With no approved sources, scheduled runs check zero feeds and make no outbound requests.
+
 ## Source reuse permissions
 
 New sources default to `reuse_policy=unknown`; the ingestion engine skips them until an operator records a permission basis.
