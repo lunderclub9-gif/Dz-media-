@@ -338,7 +338,8 @@ def _ai_articles(article_ids: list[int]):
         rows = connection.execute(
             f"""
             SELECT articles.id, articles.title, articles.summary, articles.published_at,
-                   articles.discovered_at, articles.canonical_url, sources.name AS source_name
+                   articles.discovered_at, articles.canonical_url, sources.name AS source_name,
+                   sources.reuse_policy
             FROM articles JOIN sources ON sources.id = articles.source_id
             WHERE articles.id IN ({placeholders})
             """,
@@ -348,7 +349,10 @@ def _ai_articles(article_ids: list[int]):
     missing = [article_id for article_id in article_ids if article_id not in by_id]
     if missing:
         raise HTTPException(status_code=404, detail="Article not found: " + ", ".join(map(str, missing)))
-    return [by_id[article_id] for article_id in article_ids]
+    selected = [by_id[article_id] for article_id in article_ids]
+    if any(article["reuse_policy"] not in {"summary_only", "licensed"} for article in selected):
+        raise HTTPException(status_code=403, detail="AI summaries are not permitted for one or more selected sources")
+    return selected
 
 
 def _ai_prompt_sources(articles: list[dict]) -> tuple[str, list[dict], int]:
