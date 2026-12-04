@@ -14,7 +14,7 @@ from .database import connect, initialize_database
 from .ingestion import run_ingestion
 from .normalization import utc_now
 from .feed_checker import check_feed
-from .schemas import ArticleCategoryUpdate, ArticleRead, CategoryCreate, CategoryUpdate, FeedCheckRequest, IngestionResult, SourceCreate, SourceRead, SourceUpdate
+from .schemas import ArticleCategoryUpdate, ArticleRead, CategoryCreate, CategoryUpdate, EventArticleCreate, EventCreate, EventUpdate, FeedCheckRequest, IngestionResult, SourceCreate, SourceRead, SourceUpdate
 
 
 settings = get_settings()
@@ -128,6 +128,175 @@ def update_category(category_id: int, payload: CategoryUpdate):
             (category_id,),
         ).fetchone()
     return dict(row) | {"is_active": bool(row["is_active"])}
+
+
+@app.get("/api/events")
+def list_events(
+    response: Response,
+    q: str | None = Query(default=None, max_length=200),
+    status: Literal["open", "monitoring", "closed"] | None = Query(default=None),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=1000000),
+):
+    conditions = ["1 = 1"]
+    params: list[object] = []
+    if q and q.strip():
+        term = "%" + q.strip() + "%"
+        conditions.append("(news_events.title LIKE ? OR news_events.summary LIKE ?)")
+        params.extend([term, term])
+    if status:
+        conditions.append("news_events.status = ?")
+        params.append(status)
+    where_sql = " AND ".join(conditions)
+    with connect(settings.database_path) as connection:
+        total = connection.execute(
+            "SELECT COUNT(*) FROM news_events WHERE " + where_sql,
+            params,
+        ).fetchone()[0]
+        rows = connection.execute(
+            f"""
+            SELECT news_events.*,
+                   COUNT(event_articles.article_id) AS article_count,
+                   COUNT(DISTINCT CASE
+                       WHEN event_articles.relation_type = 'independent' THEN articles.source_id
+                   END) AS independent_source_count
+            FROM news_events
+            LEFT JOIN event_articles ON event_articles.event_id = news_events.id
+            LEFT JOIN articles ON articles.id = event_articles.article_id
+            WHERE {where_sql}
+            GROUP BY news_events.id
+            ORDER BY news_events.updated_at DESC, news_events.id DESC
+            LIMIT ? OFFSET ?
+            """,
+            [*params, limit, offset],
+        ).fetchall()
+    response.headers["X-Total-Count"] = str(total)
+    return [dict(row) for row in rows]
+
+
+@app.post("/api/events", status_code=201)
+def create_event(payload: EventCreate):
+    now = utc_now()
+    with connect(settings.database_path) as connection:
+        cursor = connection.execute(
+            """
+            INSERT INTO news_events(title, summary, status, first_seen_at, last_seen_at, created_at, updated_at)
+            VALUES (?, ?, 'open', ?, ?, ?, ?)
+            """,
+            (payload.title.strip(), payload.summary, now, now, now, now),
+        )
+        row = connection.execute(
+            """
+            SELECT news_events.*, 0 AS article_count, 0 AS independent_source_count
+            FROM news_events WHERE id = ?
+            """,
+            (cursor.lastrowid,),
+        ).fetchone()
+    return dict(row)
+
+
+@app.get("/api/events/{event_id}")
+def get_event(event_id: int):
+    with connect(settings.database_path) as connection:
+        event = connection.execute(
+            """
+            SELECT news_events.*,
+                   COUNT(event_articles.article_id) AS article_count,
+                   COUNT(DISTINCT CASE
+                       WHEN event_articles.relation_type = 'independent' THEN articles.source_id
+                   END) AS independent_source_count
+            FROM news_events
+            LEFT JOIN event_articles ON event_articles.event_id = news_events.id
+            LEFT JOIN articles ON articles.id = event_articles.article_id
+            WHERE news_events.id = ?
+            GROUP BY news_events.id
+            """,
+            (event_id,),
+        ).fetchone()
+        if event is None:
+            raise HTTPException(status_code=404, detail="Event not found")
+        articles = connection.execute(
+            """
+            SELECT articles.*, sources.name AS source_name,
+                   categories.name AS category_name, categories.slug AS category_slug,
+                   event_articles.relation_type, event_articles.match_reason, event_articles.added_at
+            FROM event_articles
+            JOIN articles ON articles.id = event_articles.article_id
+            JOIN sources ON sources.id = articles.source_id
+            LEFT JOIN categories ON categories.id = articles.category_id
+            WHERE event_articles.event_id = ?
+            ORDER BY COALESCE(articles.published_at, articles.discovered_at) DESC, articles.id DESC
+            """,
+            (event_id,),
+        ).fetchall()
+    return dict(event) | {"articles": [dict(row) for row in articles]}
+
+
+@app.patch("/api/events/{event_id}")
+def update_event(event_id: int, payload: EventUpdate):
+    changes = payload.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(status_code=422, detail="At least one event field is required")
+    if "title" in changes:
+        if changes["title"] is None:
+            raise HTTPException(status_code=422, detail="title cannot be null")
+        changes["title"] = changes["title"].strip()
+    if "status" in changes and changes["status"] is None:
+        raise HTTPException(status_code=422, detail="status cannot be null")
+    changes["updated_at"] = utc_now()
+    assignments = ", ".join(field + " = ?" for field in changes)
+    with connect(settings.database_path) as connection:
+        cursor = connection.execute(
+            "UPDATE news_events SET " + assignments + " WHERE id = ?",
+            [*changes.values(), event_id],
+        )
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Event not found")
+    return get_event(event_id)
+
+
+@app.post("/api/events/{event_id}/articles", status_code=201)
+def attach_article_to_event(event_id: int, payload: EventArticleCreate):
+    now = utc_now()
+    with connect(settings.database_path) as connection:
+        if connection.execute("SELECT id FROM news_events WHERE id = ?", (event_id,)).fetchone() is None:
+            raise HTTPException(status_code=404, detail="Event not found")
+        if connection.execute("SELECT id FROM articles WHERE id = ?", (payload.article_id,)).fetchone() is None:
+            raise HTTPException(status_code=404, detail="Article not found")
+        try:
+            connection.execute(
+                """
+                INSERT INTO event_articles(event_id, article_id, relation_type, match_reason, added_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (event_id, payload.article_id, payload.relation_type, payload.match_reason, now),
+            )
+        except Exception as exc:
+            if "UNIQUE constraint failed" in str(exc):
+                raise HTTPException(status_code=409, detail="Article is already linked to this event") from exc
+            raise
+        connection.execute(
+            "UPDATE news_events SET last_seen_at = ?, updated_at = ? WHERE id = ?",
+            (now, now, event_id),
+        )
+    return get_event(event_id)
+
+
+@app.delete("/api/events/{event_id}/articles/{article_id}", status_code=204)
+def detach_article_from_event(event_id: int, article_id: int):
+    with connect(settings.database_path) as connection:
+        cursor = connection.execute(
+            "DELETE FROM event_articles WHERE event_id = ? AND article_id = ?",
+            (event_id, article_id),
+        )
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Event article link not found")
+        now = utc_now()
+        connection.execute(
+            "UPDATE news_events SET updated_at = ? WHERE id = ?",
+            (now, event_id),
+        )
+    return Response(status_code=204)
 
 
 @app.get("/api/sources", response_model=list[SourceRead])
