@@ -56,6 +56,16 @@
 - الخدمة لا تحتوي مصادقة؛ localhost فقط.
 - لا يوجد فحص حي للمصادر حتى الآن.
 
+## لوحة التحكم Web
+- واجهة HTML/CSS/JavaScript عربية RTL خفيفة داخل package static.
+- /dashboard للوحة و/assets للملفات الثابتة، والجذر يحول إليها.
+- أقسام dashboard/articles/sources/categories/checker.
+- تعرض الأخبار وتسمح بالفلاتر والصفحات والإسناد اليدوي للتصنيف.
+- إدارة المصادر والتصنيفات وفحص RSS وسجل الفحوصات.
+- لا تحتاج Node لتشغيل التطبيق؛ Node يستخدم فقط في CI للتحقق من syntax.
+- لا توجد مصادقة؛ localhost فقط.
+- Ubuntu اجتاز node --check وpytest في run 47395493447؛ Windows قيد التحقق.
+
 ## التصنيف التحريري
 - 12 تصنيفاً عربياً افتراضياً في جدول categories.
 - API لإدارة التصنيفات وأرشفتها، وإسناد تصنيف يدوي لكل مقال.
@@ -72,7 +82,7 @@
 1. إكمال CI Linux/Windows للدفعة السادسة والتحقق من أحدث commit.
 2. إجراء فحص حي محدود للمصادر بعد إذن الناشر ومراجعة robots/access policy.
 3. اختبار تشغيل الخدمة على Windows/Python 3.12.
-4. بناء واجهة Web عربية RTL خفيفة لإدارة المصادر والأخبار والتصنيفات.
+4. إكمال CI للوحة التحكم على Windows ثم اختبارها محلياً على Windows/Python 3.12.
 5. Event Intelligence ثم Editorial Workspace ثم Website Manager.
 6. تطبيق Windows عبر Tauri بعد استقرار الواجهة.
 7. Social Publisher عبر واجهات رسمية فقط، ثم Cloud worker بعد المصادقة والأمان.
