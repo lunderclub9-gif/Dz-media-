@@ -56,7 +56,7 @@ class RoutingClient:
 def _add_source(db, name: str, url: str) -> None:
     with connect(db) as connection:
         connection.execute(
-            "INSERT INTO sources(name, feed_url, language, category, created_at) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO sources(name, feed_url, language, category, created_at, reuse_policy, terms_url, permission_note) VALUES (?, ?, ?, ?, ?, 'summary_only', 'https://example.test/terms', 'Test fixture permission basis')",
             (name, url, "ar", "general", utc_now()),
         )
 
