@@ -65,7 +65,7 @@
 - GET /api/public/articles exposes published posts only; unpublished posts return 404.
 - Admin dashboard has a website manager for manual publish, unpublish, and republish.
 - No scheduler, social publishing, sitemap/RSS, author pages, or production deployment.
-- Public pages have no login; admin dashboard and API also have no auth. Keep local only.
+- Public pages are public by design; admin dashboard and write APIs currently have no authentication. Keep the admin service local only until authentication is implemented.
 
 ## Event Intelligence
 - news_events وevent_articles.
@@ -115,6 +115,15 @@
 - GitHub Actions run **47394885028** على أحدث commit برمجي: Ubuntu وWindows نجحا، **41 passed لكل نظام**، وتحذير واحد.
 
 ## الخطوات التالية بالترتيب
+1. إضافة مصادقة محلية وصلاحيات للمحرر/المراجع قبل أي تعريض للشبكة.
+2. تصميم موفر AI اختياري مع مفتاح يضعه المستخدم وحد ميزانية/تعطيل واضح، بعد مراجعة مزود مجاني متاح.
+3. اقتراحات آلية للأحداث والكيانات مع بقاء الربط والمراجعة البشرية.
+4. الحصول على موافقات الناشرين والتحقق من شروط الخلاصات قبل أي جمع حي.
+5. استكمال صفحات السياسة التحريرية والتصحيحات وSEO وSitemap/RSS.
+6. النسخ الاحتياطية واختبار الاستعادة.
+7. Social Publisher عبر واجهات رسمية فقط.
+8. تغليف واجهة الإدارة إلى Windows عبر Tauri بعد استقرار المنتج.
+
 1. توسيع CI ليشمل Windows runner والتحقق من التوافق.
 2. إجراء فحص حي محدود للمصادر المرشحة بعد الحصول على موافقة/توضيح شروط الناشر، دون إدخالها تلقائياً.
 3. توثيق نتيجة كل مصدر وتاريخها وحالة الوصول والشروط.
