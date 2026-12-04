@@ -115,6 +115,8 @@ def test_source_cannot_be_promoted_without_existing_permission_basis(client):
         json={"reuse_policy": "link_only"},
     )
     assert invalid.status_code == 422
+    null_policy = test_client.patch(f"/api/sources/{source_id}", json={"reuse_policy": None})
+    assert null_policy.status_code == 422
     assert test_client.get("/api/sources").json()[0]["reuse_policy"] == "unknown"
 
 
