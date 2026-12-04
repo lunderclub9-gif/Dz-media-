@@ -142,3 +142,46 @@ def test_publication_is_blocked_if_a_linked_source_becomes_unverified(client):
         json={"draft_id": draft_id, "slug": "source-permission-revoked"},
     )
     assert response.status_code == 409
+
+
+
+def test_public_archive_search_and_type_filter(client):
+    draft_id = approved_draft(client)
+    client.post("/api/publications", json={"draft_id": draft_id, "slug": "archive-search-post", "excerpt": "مقتطف عن الاقتصاد الوطني."})
+
+    searched = client.get("/api/public/articles?q=الاقتصاد")
+    typed = client.get("/api/public/articles?content_type=analysis")
+    paged = client.get("/api/public/articles?limit=1&offset=1")
+
+    assert searched.status_code == 200
+    assert [post["slug"] for post in searched.json()] == ["archive-search-post"]
+    assert searched.headers["X-Total-Count"] == "1"
+    assert typed.json() == []
+    assert typed.headers["X-Total-Count"] == "0"
+    assert paged.status_code == 200
+    assert paged.json() == []
+
+
+def test_public_rss_sitemap_and_robots_exclude_unpublished_posts(client):
+    draft_id = approved_draft(client)
+    post = client.post("/api/publications", json={"draft_id": draft_id, "slug": "public-feed-post"}).json()
+    hidden = client.post(f"/api/publications/{post['id']}/unpublish")
+    assert hidden.status_code == 200
+
+    draft_id = approved_draft(client)
+    client.post("/api/publications", json={"draft_id": draft_id, "slug": "public-visible-post"})
+
+    rss = client.get("/feed.xml")
+    sitemap = client.get("/sitemap.xml")
+    robots = client.get("/robots.txt")
+
+    assert rss.status_code == 200
+    assert rss.headers["content-type"].startswith("application/rss+xml")
+    assert "public-visible-post" in rss.text
+    assert "public-feed-post" not in rss.text
+    assert sitemap.status_code == 200
+    assert "https://testserver/news/public-visible-post" in sitemap.text
+    assert "public-feed-post" not in sitemap.text
+    assert robots.status_code == 200
+    assert "Disallow: /dashboard" in robots.text
+    assert "Sitemap: https://testserver/sitemap.xml" in robots.text

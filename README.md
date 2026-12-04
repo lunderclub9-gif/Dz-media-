@@ -35,10 +35,10 @@ DZ MEDIA مشروع طويل الأمد لبناء نظام يجمع الأخب�
 
 ## الحالة الحالية
 
-نسخة News Radar الأولية موجودة على فرع `feature/news-radar-mvp`. تشمل FastAPI وSQLite، جمعاً يدوياً، فلاتر الأخبار، فاحص RSS/Atom محدوداً، سجلاً للفحوصات، 12 تصنيفاً عربياً قابلاً للتعديل، ولوحة تحكم عربية RTL محلية تشمل الأحداث والتحرير والمراجعة، مع موقع عام يعرض المقالات المعتمدة المنشورة يدوياً فقط، ومساعد Gemini اختياري مع موافقة خصوصية صريحة، ومصادقة محلية بحساب مدير واحد، ونسخ احتياطي واستعادة SQLite، وبوابة حقوق استخدام المصادر، وجدولة جمع اختيارية متوقفة افتراضياً، واقتراحات تجميع أحداث تتطلب موافقة المحرر. افتح `/dashboard` بعد تشغيل الخدمة. آخر CI للجدولة وبوابة المصادر: Ubuntu وWindows نجحا بـ83 اختباراً لكل نظام، وفحوص JavaScript نجحت.
+نسخة News Radar الأولية موجودة على فرع `feature/news-radar-mvp`. تشمل FastAPI وSQLite، جمعاً يدوياً، فلاتر الأخبار، فاحص RSS/Atom محدوداً، سجلاً للفحوصات، 12 تصنيفاً عربياً قابلاً للتعديل، ولوحة تحكم عربية RTL محلية تشمل الأحداث والتحرير والمراجعة، مع موقع عام يعرض المقالات المعتمدة المنشورة يدوياً فقط، ومساعد Gemini اختياري مع موافقة خصوصية صريحة، ومصادقة محلية بحساب مدير واحد، ونسخ احتياطي واستعادة SQLite، وبوابة حقوق استخدام المصادر، وجدولة جمع اختيارية متوقفة افتراضياً، واقتراحات تجميع أحداث تتطلب موافقة المحرر. افتح `/dashboard` بعد تشغيل الخدمة. آخر CI لمحرك الأخبار: Ubuntu وWindows نجحا بـ87 اختباراً لكل نظام، وفحوص JavaScript نجحت. كما نجح بناء Windows Desktop ورفع مثبّت NSIS في run 47404386012.
 
-**تنبيه:** الخدمة الحالية محلية فقط ولا تحتوي مصادقة؛ لا تنشرها على الإنترنت في هذه المرحلة.
+**تنبيه:** لوحة الإدارة محمية بحساب مدير محلي واحد، لكنها ليست جاهزة للتعريض العام أو تعدد المستخدمين. أبقِ الخدمة مربوطة بـlocalhost حتى استكمال الأدوار وتقوية النشر.
 
 
 ## Windows Desktop
-A Tauri v2 wrapper and PyInstaller Python sidecar are now scaffolded under `desktop/`. The sidecar binds only to loopback and stores SQLite in the per-user app-data directory. The Windows installer workflow is being validated; do not treat the installer as released until the workflow succeeds and a real Windows smoke test is completed. See [desktop/README.md](desktop/README.md).
+A Tauri v2 wrapper and PyInstaller Python sidecar are now scaffolded under `desktop/`. The sidecar binds only to loopback and stores SQLite in the per-user app-data directory. The Windows NSIS installer workflow has succeeded and uploaded an artifact; a real install/smoke test on the user's Windows PC is still pending. See [desktop/README.md](desktop/README.md).

@@ -4,6 +4,8 @@ from contextlib import asynccontextmanager
 import asyncio
 import json
 import re
+import xml.etree.ElementTree as ET
+from email.utils import format_datetime
 import sqlite3
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -583,19 +585,114 @@ def ai_draft(payload: AIDraftRequest):
 
 
 @app.get("/api/public/articles")
-def list_public_articles(limit: int = Query(default=20, ge=1, le=100), offset: int = Query(default=0, ge=0, le=1000000)):
+def list_public_articles(
+    response: Response,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=1000000),
+    q: str | None = Query(default=None, max_length=100),
+    content_type: Literal["news", "analysis", "opinion", "statement", "correction"] | None = Query(default=None),
+):
+    filters = ["status = 'published'"]
+    params: list[object] = []
+    search = (q or "").strip()
+    if search:
+        filters.append("(title LIKE ? OR excerpt LIKE ?)")
+        pattern = f"%{search}%"
+        params.extend((pattern, pattern))
+    if content_type:
+        filters.append("content_type = ?")
+        params.append(content_type)
+    where = " AND ".join(filters)
     with connect(settings.database_path) as connection:
+        total = connection.execute(
+            f"SELECT COUNT(*) FROM published_posts WHERE {where}", params
+        ).fetchone()[0]
         rows = connection.execute(
-            """
+            f"""
             SELECT id, slug, title, excerpt, content_type, language, published_at
             FROM published_posts
-            WHERE status = 'published'
+            WHERE {where}
             ORDER BY published_at DESC, id DESC
             LIMIT ? OFFSET ?
             """,
-            (limit, offset),
+            [*params, limit, offset],
         ).fetchall()
+    response.headers["X-Total-Count"] = str(total)
+    response.headers["X-Page-Limit"] = str(limit)
+    response.headers["X-Page-Offset"] = str(offset)
     return [dict(row) for row in rows]
+
+
+@app.get("/feed.xml", include_in_schema=False)
+def public_rss_feed(request: Request):
+    with connect(settings.database_path) as connection:
+        rows = connection.execute(
+            """
+            SELECT slug, title, excerpt, content_type, published_at
+            FROM published_posts
+            WHERE status = 'published'
+            ORDER BY published_at DESC, id DESC
+            LIMIT 50
+            """
+        ).fetchall()
+    base = str(request.base_url).rstrip("/")
+    rss = ET.Element("rss", {"version": "2.0"})
+    channel = ET.SubElement(rss, "channel")
+    ET.SubElement(channel, "title").text = "DZ MEDIA — آخر المنشورات"
+    ET.SubElement(channel, "link").text = f"{base}/site"
+    ET.SubElement(channel, "description").text = "المنشورات التحريرية المنشورة من DZ MEDIA"
+    ET.SubElement(channel, "language").text = "ar-DZ"
+    for row in rows:
+        item = ET.SubElement(channel, "item")
+        article_url = f"{base}/news/{row['slug']}"
+        ET.SubElement(item, "title").text = row["title"]
+        ET.SubElement(item, "link").text = article_url
+        ET.SubElement(item, "guid", {"isPermaLink": "true"}).text = article_url
+        ET.SubElement(item, "description").text = row["excerpt"] or row["title"]
+        ET.SubElement(item, "category").text = row["content_type"]
+        if row["published_at"]:
+            try:
+                published = datetime.fromisoformat(row["published_at"].replace("Z", "+00:00"))
+                if published.tzinfo is None:
+                    published = published.replace(tzinfo=UTC)
+                ET.SubElement(item, "pubDate").text = format_datetime(published)
+            except (TypeError, ValueError, OverflowError):
+                pass
+    payload = ET.tostring(rss, encoding="utf-8", xml_declaration=True)
+    return Response(content=payload, media_type="application/rss+xml", headers={"Cache-Control": "public, max-age=300"})
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+def public_sitemap(request: Request):
+    with connect(settings.database_path) as connection:
+        rows = connection.execute(
+            """
+            SELECT slug, published_at
+            FROM published_posts
+            WHERE status = 'published'
+            ORDER BY published_at DESC, id DESC
+            """
+        ).fetchall()
+    namespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
+    ET.register_namespace("", namespace)
+    urlset = ET.Element(f"{{{namespace}}}urlset")
+    base = str(request.base_url).rstrip("/")
+    locations = [(f"{base}/site", None)]
+    locations.extend((f"{base}/news/{row['slug']}", row["published_at"]) for row in rows)
+    for location, lastmod in locations:
+        url = ET.SubElement(urlset, f"{{{namespace}}}url")
+        ET.SubElement(url, f"{{{namespace}}}loc").text = location
+        if lastmod:
+            ET.SubElement(url, f"{{{namespace}}}lastmod").text = lastmod
+    payload = ET.tostring(urlset, encoding="utf-8", xml_declaration=True)
+    return Response(content=payload, media_type="application/xml", headers={"Cache-Control": "public, max-age=300"})
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def public_robots(request: Request):
+    base = str(request.base_url).rstrip("/")
+    body = "User-agent: *\nAllow: /\nDisallow: /dashboard\nDisallow: /api/\nDisallow: /docs\nDisallow: /openapi.json\nSitemap: " + base + "/sitemap.xml\n"
+    return Response(content=body, media_type="text/plain; charset=utf-8")
 
 
 @app.get("/api/public/articles/{slug}")
