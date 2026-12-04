@@ -84,6 +84,19 @@ Example source body:
 }
 ```
 
+## Event workspace (human-curated)
+
+Events separate one developing story from the individual articles that cover it. The first version is deliberately manual; it never groups similar headlines automatically.
+
+- `GET /api/events`: list events with article counts and editor-marked independent-source counts.
+- `POST /api/events`: create an event.
+- `GET /api/events/{id}`: show the event and its linked articles in chronological order.
+- `PATCH /api/events/{id}`: edit the title, summary, or status (`open`, `monitoring`, `closed`).
+- `POST /api/events/{id}/articles`: attach an article and classify its relation as `independent`, `syndicated`, `official_statement`, or `context`.
+- `DELETE /api/events/{id}/articles/{article_id}`: detach an article without deleting the article or event.
+
+The independent-source count is editorial metadata, not an automated truth or credibility score. A source counts only when the editor marks one of its linked articles as an independent report; repeated articles from that same source count once. The dashboard includes an event workspace for creating events, linking articles, reviewing the evidence list, and updating event status.
+
 ## Editorial categories (manual and editable)
 
 The database seeds 12 Arabic categories on first initialization: politics, economy, society, security/justice, health, education, environment, culture, sports, technology, regions, and international.
