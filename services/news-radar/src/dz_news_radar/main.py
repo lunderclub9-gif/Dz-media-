@@ -1141,6 +1141,8 @@ def update_source(source_id: int, payload: SourceUpdate):
     changes = payload.model_dump(exclude_unset=True)
     if not changes:
         raise HTTPException(status_code=422, detail="At least one source field is required")
+    if "reuse_policy" in changes and changes["reuse_policy"] is None:
+        raise HTTPException(status_code=422, detail="reuse_policy cannot be null")
     with connect(settings.database_path) as connection:
         existing = connection.execute("SELECT * FROM sources WHERE id = ?", (source_id,)).fetchone()
         if existing is None:
